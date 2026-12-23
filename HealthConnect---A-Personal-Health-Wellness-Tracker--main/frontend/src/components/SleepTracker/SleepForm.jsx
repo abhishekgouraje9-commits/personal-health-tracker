@@ -1,3 +1,5 @@
+import { API_BASE } from "../../api.js";
+import { toast } from "react-toastify";
 import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { CalendarIcon, Clock, Star, StickyNote, Zap, Moon, ShieldCheck, Info, RefreshCcw } from 'lucide-react';
@@ -63,7 +65,6 @@ function SleepForm() {
       const status = hours >= 7 && qualityRating >= 3 ? "good" : "bad";
 
       setSleepStatus(status);
-      setHasSubmitted(true); // Switch left side view
 
       const payload = {
         sleepDate: data.sleepDate,
@@ -73,13 +74,14 @@ function SleepForm() {
         notes: data.notes
       };
 
-      await axios.post('http://localhost:8080/sleep', payload, {
+      await axios.post(`${API_BASE}/sleep`, payload, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
       });
+      setHasSubmitted(true);
 
       // We don't reset immediately so the user can see their report on the left
     } catch (error) {
-      console.error(error);
+      toast.error("Sleep entry was not saved. Please try again.");
     }
   };
 

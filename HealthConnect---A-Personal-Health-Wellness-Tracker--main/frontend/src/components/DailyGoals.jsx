@@ -1,3 +1,4 @@
+import { API_BASE } from "../api.js";
 import React, { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Flame, Footprints, Clock, CalendarDays, Zap, Award, Target } from "lucide-react";
@@ -37,7 +38,7 @@ function DailyGoals() {
     try {
       // Add the calculated EXP to the payload for the backend to verify
       const payload = { ...data, earnedExp: projectedExp };
-      await axios.post("http://localhost:8080/progress", payload, {
+      await axios.post(`${API_BASE}/progress`, payload, {
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
       });
       setIsSuccess(true);

@@ -1,3 +1,4 @@
+import { API_BASE } from "../../api.js";
 import React, { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { CalendarIcon, Droplet, Zap, Waves, ShieldCheck, RefreshCcw, Info } from "lucide-react";
@@ -28,11 +29,11 @@ function WaterIntakeForm() {
       
       setLitersLogged(data.amountInLiters);
       setSyncStatus(status);
-      setHasSubmitted(true);
 
-      await axios.post("http://localhost:8080/water", data, {
+      await axios.post(`${API_BASE}/water`, data, {
         headers: { Authorization: `Bearer ${token}` },
       });
+      setHasSubmitted(true);
 
       toast.success("SYSTEM: MP REGENERATED");
     } catch (error) {

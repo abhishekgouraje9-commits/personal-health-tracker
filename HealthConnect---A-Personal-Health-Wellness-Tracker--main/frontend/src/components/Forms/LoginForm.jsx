@@ -1,3 +1,4 @@
+import { API_BASE, demoNotice } from "../../api.js";
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { FiEye, FiEyeOff } from "react-icons/fi";
@@ -25,8 +26,9 @@ export default function LoginForm() {
       // Small artificial delay to show the "System Sync" effect
       await new Promise(resolve => setTimeout(resolve, 1500));
       
-      const response = await axios.post("http://localhost:8080/auth/login", data);
+      const response = await axios.post(`${API_BASE}/auth/login`, data);
       const { token } = response.data;
+      if (!token) throw new Error("Login did not return a session");
 
       localStorage.setItem("token", token);
       window.dispatchEvent(new Event("authChanged"));
@@ -34,8 +36,8 @@ export default function LoginForm() {
       toast.success("AUTHENTICATION SUCCESSFUL");
       navigate("/dashboard");
     } catch (err) {
-      console.error("Login error:", err);
-      toast.error(err.response?.data?.message || "ACCESS DENIED: INVALID CREDENTIALS");
+
+      toast.error(err.response?.data?.message || (err.response?.status === 401 ? "Check your login or register again if the demo reset." : "The demo server is starting. Try again in a minute."));
     } finally {
       setIsAuthenticating(false);
     }
@@ -72,6 +74,7 @@ export default function LoginForm() {
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          <p role="note" className="rounded-xl border border-cyan-400/25 bg-cyan-500/5 px-4 py-3 text-sm leading-5 text-cyan-100">{demoNotice}</p>
           {/* Email Input */}
           <div className="relative group">
             <label className="text-[10px] font-mono text-slate-500 uppercase tracking-widest mb-2 block ml-2">User Email</label>
@@ -107,12 +110,6 @@ export default function LoginForm() {
                 </button>
             </div>
             {errors.password && <p className="text-[9px] text-rose-500 mt-2 uppercase font-black tracking-tighter ml-2">{errors.password.message}</p>}
-          </div>
-
-          <div className="flex justify-end pr-2">
-             <Link to="#" className="text-[10px] font-bold text-slate-500 hover:text-cyan-400 uppercase tracking-widest transition-colors">
-                Forgot Key?
-             </Link>
           </div>
 
           {/* Submit Button */}

@@ -1,3 +1,4 @@
+import { API_BASE } from "../../api.js";
 import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { 
@@ -33,7 +34,7 @@ function WorkoutForm() {
   const onSubmit = async (data) => {
     try {
       const token = localStorage.getItem('token');
-      await axios.post('http://localhost:8080/activity', data, {
+      await axios.post(`${API_BASE}/activity`, data, {
         headers: { 'Authorization': `Bearer ${token}` },
       });
 

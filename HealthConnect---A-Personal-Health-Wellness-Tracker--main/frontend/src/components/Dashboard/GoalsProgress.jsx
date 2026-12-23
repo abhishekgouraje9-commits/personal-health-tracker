@@ -1,3 +1,4 @@
+import { API_BASE } from "../../api.js";
 import React, { useState, useEffect } from 'react';
 import { Target, Footprints, Clock, Zap, Award } from 'lucide-react';
 import axios from 'axios';
@@ -20,7 +21,7 @@ export default function GoalsProgress({ tittle = "n/a" }) {
       try {
         const type = isWeekly ? 'weekly' : 'daily';
         const response = await axios.get(
-          `http://localhost:8080/progress?type=${type}`,
+          `${API_BASE}/progress?type=${type}`,
           {
             headers: {
               Authorization: `Bearer ${localStorage.getItem("token")}`,
@@ -29,7 +30,7 @@ export default function GoalsProgress({ tittle = "n/a" }) {
         );
 
         // Debug log to see what the server returns
-        console.log(`System Sync [${type}]:`, response.data);
+
 
         if (isWeekly) {
           setWeeklyData(response.data.weekly || null);

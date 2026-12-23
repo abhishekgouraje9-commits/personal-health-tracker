@@ -1,3 +1,4 @@
+import { API_BASE } from "../api.js";
 import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { User, ShieldCheck, Zap, RefreshCcw, Edit3, Save, X, Activity, Fingerprint, Trophy } from 'lucide-react';
@@ -19,7 +20,7 @@ function UserProfileForm() {
   const [bmi, setBmi] = useState(null);
   const [systemStats, setSystemStats] = useState({ level: 1, exp: 0 });
 
-  const API_URL = `http://localhost:8080/user/me`;
+  const API_URL = `${API_BASE}/user/me`;
 
   // Watchers for live calculation
   const weight = watch("weight");

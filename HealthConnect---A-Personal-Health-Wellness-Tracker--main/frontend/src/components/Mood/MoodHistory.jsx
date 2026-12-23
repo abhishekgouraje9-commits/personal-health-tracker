@@ -1,3 +1,4 @@
+import { API_BASE } from "../../api.js";
 import React, { useState, useEffect } from "react";
 import { Calendar, Search, BrainCircuit, Trash2, Edit3, Save, X, Database, Lock, Zap, MessageSquare, RefreshCw } from "lucide-react";
 import { toast, ToastContainer, Slide } from "react-toastify";
@@ -28,7 +29,7 @@ function MoodHistory() {
   const fetchAllMoods = async () => {
     setLoading(true);
     try {
-      const res = await axios.get("http://localhost:8080/mood", {
+      const res = await axios.get(`${API_BASE}/mood`, {
         headers: { Authorization: "Bearer " + token },
       });
       setMoods(res.data);
@@ -43,7 +44,7 @@ function MoodHistory() {
     if (!filterDate) return toast.error("Please provide temporal coordinates (date)");
     setLoading(true);
     try {
-      const res = await axios.get(`http://localhost:8080/mood/byDate?date=${filterDate}`, {
+      const res = await axios.get(`${API_BASE}/mood/byDate?date=${filterDate}`, {
         headers: { Authorization: "Bearer " + token },
       });
       setMoods(res.data);
@@ -56,7 +57,7 @@ function MoodHistory() {
 
   const handleDelete = async (id) => {
     try {
-      await axios.delete(`http://localhost:8080/mood/${id}`, {
+      await axios.delete(`${API_BASE}/mood/${id}`, {
         headers: { Authorization: "Bearer " + token },
       });
       setMoods((prev) => prev.filter((m) => m.id !== id));
@@ -68,7 +69,7 @@ function MoodHistory() {
 
   const handleSave = async (id) => {
     try {
-      await axios.put(`http://localhost:8080/mood/${id}`, editData, {
+      await axios.put(`${API_BASE}/mood/${id}`, editData, {
         headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
       });
       toast.success("SYSTEM UPDATE: MENTAL LOG OVERWRITTEN");

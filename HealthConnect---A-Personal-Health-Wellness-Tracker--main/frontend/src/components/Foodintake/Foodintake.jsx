@@ -1,3 +1,4 @@
+import { API_BASE } from "../../api.js";
 import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { CalendarIcon, StickyNote, Plus, Trash2, Utensils, Zap, ShieldCheck, RefreshCcw, Info, Activity } from 'lucide-react';
@@ -82,7 +83,7 @@ function FoodIntakeForm() {
         notes: data.notes || ''
       };
 
-      await axios.post('http://localhost:8080/food-intake', payload, {
+      await axios.post(`${API_BASE}/food-intake`, payload, {
         headers: { Authorization: `Bearer ${token}` }
       });
 

@@ -1,3 +1,4 @@
+import { API_BASE } from "../../api.js";
 import React, { useState, useEffect } from "react";
 import { Calendar, Search, Moon, Clock, ShieldCheck, Zap, Lock, Edit3, Save, X, MessageSquare } from "lucide-react";
 import { toast, ToastContainer, Slide } from "react-toastify";
@@ -20,7 +21,7 @@ function SleepHistory() {
   const fetchAllSleeps = async () => {
     setLoading(true);
     try {
-      const res = await axios.get("http://localhost:8080/sleep", {
+      const res = await axios.get(`${API_BASE}/sleep`, {
         headers: { Authorization: "Bearer " + token },
       });
       setSleeps(res.data);
@@ -35,7 +36,7 @@ function SleepHistory() {
     if (!filterDate) return toast.error("Select Temporal Coordinates (Date)");
     setLoading(true);
     try {
-      const res = await axios.get(`http://localhost:8080/sleep/byDate?date=${filterDate}`, {
+      const res = await axios.get(`${API_BASE}/sleep/byDate?date=${filterDate}`, {
         headers: { Authorization: "Bearer " + token },
       });
       setSleeps(res.data);
@@ -60,7 +61,7 @@ function SleepHistory() {
     const updatedEntry = { ...editData, sleepHours: updatedSleepHours };
 
     try {
-      await axios.put(`http://localhost:8080/sleep/${id}`, updatedEntry, {
+      await axios.put(`${API_BASE}/sleep/${id}`, updatedEntry, {
         headers: { Authorization: "Bearer " + token },
       });
       setSleeps((p) => p.map((s) => (s.id === id ? { ...s, ...updatedEntry } : s)));

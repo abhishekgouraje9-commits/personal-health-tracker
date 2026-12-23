@@ -1,3 +1,4 @@
+import { API_BASE } from "../api.js";
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -14,7 +15,7 @@ export default function Dashboard() {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const API_URL = 'http://localhost:8080/user/me';
+  const API_URL = `${API_BASE}/user/me`;
 
   useEffect(() => {
     const fetchProfile = async () => {

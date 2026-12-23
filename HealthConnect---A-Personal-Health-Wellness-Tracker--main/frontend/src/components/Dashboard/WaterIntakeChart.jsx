@@ -1,3 +1,4 @@
+import { API_BASE } from "../../api.js";
 import React, { useEffect, useState } from 'react';
 import { Bar } from 'react-chartjs-2';
 import {
@@ -21,7 +22,7 @@ const monthMap = {
 };
 
 function WaterIntakeChart({ width = '', marginTop = '', marginLR = '' }) {
-  const currentMonthName = new Date().toLocaleString('default', { month: 'long' });
+  const currentMonthName = new Date().toLocaleString('en-US', { month: 'long' });
   const [selectedMonth, setSelectedMonth] = useState(currentMonthName);
   const [chartData, setChartData] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -33,7 +34,7 @@ function WaterIntakeChart({ width = '', marginTop = '', marginLR = '' }) {
 
     setLoading(true);
     try {
-      const res = await axios.get(`http://localhost:8080/analytics/water-intake?month=${queryMonth}`, {
+      const res = await axios.get(`${API_BASE}/analytics/water-intake?month=${queryMonth}`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
 

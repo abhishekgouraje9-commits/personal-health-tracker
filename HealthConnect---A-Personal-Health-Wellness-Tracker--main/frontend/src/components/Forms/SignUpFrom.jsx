@@ -1,3 +1,5 @@
+import { API_BASE, demoNotice } from "../../api.js";
+import { Link } from "react-router-dom";
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { FiEye, FiEyeOff } from "react-icons/fi";
@@ -34,12 +36,12 @@ export default function SignUpForm() {
       // System Simulation Delay
       await new Promise(r => setTimeout(r, 2000));
       
-      const response = await axios.post("http://localhost:8080/auth/register", data);
-      toast.success("SYSTEM: AWAKENING COMPLETE. IDENTITY LOGGED.");
+      await axios.post(`${API_BASE}/auth/register`, data);
+      toast.success("Registration complete. Use Sign in below.");
       reset();
       setPhase(1);
     } catch (error) {
-      const message = error.response?.data?.message || "AWAKENING_FAILED: UNKNOWN ERROR";
+      const message = error.response?.data?.message || "Registration failed. If the server is starting, try again in a minute.";
       toast.error(message);
     } finally {
       setIsAwakening(false);
@@ -82,6 +84,7 @@ export default function SignUpForm() {
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+          <p role="note" className="rounded-xl border border-cyan-400/25 bg-cyan-500/5 px-4 py-3 text-sm leading-5 text-cyan-100">{demoNotice}</p>
           <AnimatePresence mode="wait">
             {phase === 1 ? (
               <motion.div 
@@ -97,7 +100,7 @@ export default function SignUpForm() {
                         icon={<Lock size={18}/>} 
                         type={showPassword ? "text" : "password"} 
                         placeholder="••••••••" 
-                        register={register("password", { required: "Key required", minLength: 8 })} 
+                        register={register("password", { required: "Key required", minLength: { value: 8, message: "Use at least 8 characters" } })}
                         error={errors.password} 
                     />
                     <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-4 bottom-4 text-slate-500 hover:text-cyan-400 transition-colors">
@@ -169,6 +172,7 @@ export default function SignUpForm() {
             )}
           </div>
         </form>
+        <Link className="block text-center text-cyan-300 mt-5 underline" to="/login">Sign in</Link>
 
         {/* Footer HUD Decor */}
         <div className="mt-10 flex justify-between items-center text-[9px] font-bold text-slate-700 uppercase tracking-[0.3em]">

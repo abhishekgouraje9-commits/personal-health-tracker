@@ -1,3 +1,4 @@
+import { API_BASE } from "../../api.js";
 import React, { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { UserCircle2, Menu, X, Download, LogOut, LayoutDashboard, Zap, ShieldCheck, Activity, Trophy } from "lucide-react";
@@ -20,7 +21,7 @@ const Header = ({ isAuthenticated, handleLoginToggle }) => {
       if (isAuthenticated) {
         try {
           const token = localStorage.getItem('token');
-          const response = await axios.get('http://localhost:8080/user/me', {
+          const response = await axios.get(`${API_BASE}/user/me`, {
             headers: { Authorization: `Bearer ${token}` }
           });
           setUserData({
@@ -56,7 +57,7 @@ const Header = ({ isAuthenticated, handleLoginToggle }) => {
   const handleExport = async () => {
     toast.info("SYSTEM: INITIALIZING DATA EXTRACTION...");
     try {
-      const response = await fetch('http://localhost:8080/export/all', {
+      const response = await fetch(`${API_BASE}/export/all`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       if (!response.ok) throw new Error('Extraction failed');

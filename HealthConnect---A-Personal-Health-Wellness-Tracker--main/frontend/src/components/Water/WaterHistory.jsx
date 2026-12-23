@@ -1,3 +1,4 @@
+import { API_BASE } from "../../api.js";
 import React, { useState, useEffect } from 'react';
 import { Calendar, Search, Droplets, Trash2, Edit3, Save, X, Database, Lock, Zap, RefreshCw } from 'lucide-react';
 import { toast, ToastContainer, Slide } from 'react-toastify';
@@ -17,7 +18,7 @@ function WaterHistory() {
   const fetchAll = async () => {
     setLoading(true);
     try {
-      const res = await axios.get('http://localhost:8080/water', {
+      const res = await axios.get(`${API_BASE}/water`, {
         headers: { 'Authorization': 'Bearer ' + token }
       });
       setRecords(res.data);
@@ -32,7 +33,7 @@ function WaterHistory() {
     if (!filterDate) return toast.error('Temporal filter: Select a date');
     setLoading(true);
     try {
-      const res = await axios.get(`http://localhost:8080/water/byDate?date=${filterDate}`, {
+      const res = await axios.get(`${API_BASE}/water/byDate?date=${filterDate}`, {
         headers: { 'Authorization': 'Bearer ' + token }
       });
       setRecords(res.data);
@@ -45,7 +46,7 @@ function WaterHistory() {
 
   const handleDelete = async (id) => {
     try {
-      await axios.delete(`http://localhost:8080/water/${id}`, {
+      await axios.delete(`${API_BASE}/water/${id}`, {
         headers: { 'Authorization': 'Bearer ' + token }
       });
       setRecords((prev) => prev.filter((r) => r.id !== id));
@@ -57,7 +58,7 @@ function WaterHistory() {
 
   const handleSave = async (id) => {
     try {
-      await axios.put(`http://localhost:8080/water/${id}`, editData, {
+      await axios.put(`${API_BASE}/water/${id}`, editData, {
         headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }
       });
       toast.success('SYSTEM UPDATE: VITAL FLUID RECALIBRATED');

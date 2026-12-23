@@ -1,3 +1,4 @@
+import { API_BASE } from "../../api.js";
 import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { CalendarIcon, Smile, StickyNote, Zap, BrainCircuit, ShieldCheck, RefreshCcw, Eye } from 'lucide-react';
@@ -34,7 +35,7 @@ function MoodForm() {
   const onSubmit = async (data) => {
     try {
       const token = localStorage.getItem('token');
-      await axios.post('http://localhost:8080/mood', data, {
+      await axios.post(`${API_BASE}/mood`, data, {
         headers: { Authorization: 'Bearer ' + token },
       });
 

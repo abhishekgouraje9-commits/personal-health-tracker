@@ -1,3 +1,4 @@
+import { API_BASE } from "../../api.js";
 import React, { useEffect, useState } from 'react';
 import { Line } from 'react-chartjs-2';
 import {
@@ -32,7 +33,7 @@ const monthMap = {
 };
 
 function MoodChart({ width = '', marginTop = '', marginLR = '' }) {
-  const currentMonthName = new Date().toLocaleString('default', { month: 'long' });
+  const currentMonthName = new Date().toLocaleString('en-US', { month: 'long' });
   const [selectedMonth, setSelectedMonth] = useState(currentMonthName);
   const [chartData, setChartData] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -44,7 +45,7 @@ function MoodChart({ width = '', marginTop = '', marginLR = '' }) {
 
     setLoading(true);
     try {
-      const res = await axios.get(`http://localhost:8080/analytics/mood?month=${queryMonth}`, {
+      const res = await axios.get(`${API_BASE}/analytics/mood?month=${queryMonth}`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
 
@@ -186,7 +187,7 @@ function MoodChart({ width = '', marginTop = '', marginLR = '' }) {
       {/* Bottom Status Bar */}
       <div className="mt-6 flex justify-between items-center text-[9px] font-mono text-cyan-500/40 uppercase tracking-[0.2em]">
          <span>System Stability: Optimal</span>
-         <span>User_ID: {localStorage.getItem('user_id') || 'Ganesh_01'}</span>
+         <span>User_ID: {localStorage.getItem('user_id') || 'Current session'}</span>
       </div>
     </div>
   );

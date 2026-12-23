@@ -1,3 +1,4 @@
+import { API_BASE } from "../../api.js";
 import React, { useState, useEffect } from 'react';
 import { Calendar, Search, Trash2, Utensils, Lock, Database, RefreshCw, ChevronRight, Activity } from 'lucide-react';
 import { toast, ToastContainer, Slide } from 'react-toastify';
@@ -16,7 +17,7 @@ function FoodHistory() {
   const fetchAll = async () => {
     setLoading(true);
     try {
-      const res = await axios.get('http://localhost:8080/food-intake', {
+      const res = await axios.get(`${API_BASE}/food-intake`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setFoods(res.data);
@@ -31,7 +32,7 @@ function FoodHistory() {
     if (!filterDate) return toast.error('Temporal filter: Select a date');
     setLoading(true);
     try {
-      const res = await axios.get(`http://localhost:8080/food-intake/byDate?date=${filterDate}`, {
+      const res = await axios.get(`${API_BASE}/food-intake/byDate?date=${filterDate}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setFoods(res.data);
@@ -45,7 +46,7 @@ function FoodHistory() {
   const handleDelete = async (id) => {
     if (!window.confirm('PURGE RECORD: Are you sure?')) return;
     try {
-      await axios.delete(`http://localhost:8080/food-intake/${id}`, {
+      await axios.delete(`${API_BASE}/food-intake/${id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setFoods((prev) => prev.filter((f) => f.id !== id));

@@ -1,3 +1,4 @@
+import { API_BASE } from "../../api.js";
 import React, { useState, useEffect } from 'react';
 import { Calendar, Search, Trash2, Edit3, Save, X, Database, Lock, Zap } from 'lucide-react';
 import { toast, ToastContainer, Slide } from 'react-toastify';
@@ -16,7 +17,7 @@ function WorkoutHistory() {
     setLoading(true);
     try {
       const token = localStorage.getItem('token');
-      const res = await axios.get('http://localhost:8080/activity', {
+      const res = await axios.get(`${API_BASE}/activity`, {
         headers: { 'Authorization': 'Bearer ' + token }
       });
       setWorkouts(res.data);
@@ -32,7 +33,7 @@ function WorkoutHistory() {
     setLoading(true);
     try {
       const token = localStorage.getItem('token');
-      const res = await axios.get(`http://localhost:8080/activity/byDate?date=${filterDate}`, {
+      const res = await axios.get(`${API_BASE}/activity/byDate?date=${filterDate}`, {
         headers: { 'Authorization': 'Bearer ' + token }
       });
       setWorkouts(res.data);
@@ -46,7 +47,7 @@ function WorkoutHistory() {
   const handleDelete = async (id) => {
     try {
       const token = localStorage.getItem('token');
-      await axios.delete(`http://localhost:8080/activity/${id}`, {
+      await axios.delete(`${API_BASE}/activity/${id}`, {
         headers: { 'Authorization': 'Bearer ' + token }
       });
       setWorkouts((prev) => prev.filter((w) => w.id !== id));
@@ -59,7 +60,7 @@ function WorkoutHistory() {
   const handleSave = async (id) => {
     try {
       const token = localStorage.getItem('token');
-      await axios.put(`http://localhost:8080/activity/${id}`, editData, {
+      await axios.put(`${API_BASE}/activity/${id}`, editData, {
         headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }
       });
       toast.success('SYSTEM UPDATE: RECORD OVERWRITTEN');
