@@ -6,6 +6,8 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
 import java.security.Key;
+import java.nio.charset.StandardCharsets;
+import org.springframework.beans.factory.annotation.Value;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
@@ -14,11 +16,20 @@ import java.util.function.Function;
 @Component
 public class JwtUtil {
 
-    private final String SECRET_KEY = "your-256-bit-secret-your-256-bit-secret"; 
+    private final Key signingKey;
+
+    // A restart invalidates demo sessions. Persistent deployments can supply a
+    // stable 32+ byte random secret in the hosting provider's secret store.
+    public JwtUtil(@Value("${JWT_SECRET:}") String secret) {
+        signingKey = secret.isBlank()
+                ? Keys.secretKeyFor(SignatureAlgorithm.HS256)
+                : Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+    }
+
     private final long EXPIRATION_TIME = 1000 * 60 * 60 * 10;
 
     private Key getSignKey() {
-        return Keys.hmacShaKeyFor(SECRET_KEY.getBytes());
+        return signingKey;
     }
 
     public String extractUsername(String token) {

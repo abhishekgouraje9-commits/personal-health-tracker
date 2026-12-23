@@ -1,8 +1,10 @@
 package com.incture.entity;
 
 import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.List;
 
+@JsonIgnoreProperties({"password","dailyActivities","sleepRecords","moodEntries","waterIntakes","dailyProgresses"})
 @Entity
 @Table(name = "users")
 public class User {

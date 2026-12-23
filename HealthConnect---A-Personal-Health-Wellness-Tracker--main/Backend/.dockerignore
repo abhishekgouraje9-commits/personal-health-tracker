@@ -1,0 +1,9 @@
+*
+!pom.xml
+!src/
+!src/**
+**/application.properties
+**/.env*
+**/*.key
+**/*.jks
+**/*.p12

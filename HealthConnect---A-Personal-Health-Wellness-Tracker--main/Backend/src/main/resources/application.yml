@@ -1,0 +1,23 @@
+server:
+  address: 0.0.0.0
+  port: ${PORT:8080}
+  error:
+    include-message: never
+    include-stacktrace: never
+spring:
+  profiles:
+    default: mysql
+  datasource:
+    hikari:
+      maximum-pool-size: 4
+      minimum-idle: 1
+      connection-timeout: 3500
+  jpa:
+    show-sql: false
+    hibernate:
+      ddl-auto: ${PHT_SCHEMA_MODE:update}
+  h2:
+    console:
+      enabled: false
+pht:
+  origins: ${PHT_FRONTEND_ORIGINS:http://localhost:5173}

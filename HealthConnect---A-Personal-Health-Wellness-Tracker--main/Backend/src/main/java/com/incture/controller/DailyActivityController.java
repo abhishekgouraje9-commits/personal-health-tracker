@@ -37,7 +37,7 @@ public class DailyActivityController {
     @PostMapping
     public DailyActivity createActivity(@RequestHeader("Authorization") String token,
                                         @RequestBody DailyActivityRequest request) {
-        System.out.println(request.toString());
+
         User user = getCurrentUser(token);
 
         return activityService.createActivity(user, request);
