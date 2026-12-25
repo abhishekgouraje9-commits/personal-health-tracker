@@ -1,10 +1,9 @@
-import { API_BASE } from "../../api.js";
+import { api, localDate } from "../../api.js";
 import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { CalendarIcon, Smile, StickyNote, Zap, BrainCircuit, ShieldCheck, RefreshCcw, Eye } from 'lucide-react';
 import { toast, ToastContainer, Slide } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
-import axios from 'axios';
 import 'react-toastify/dist/ReactToastify.css';
 
 const moodMap = {
@@ -18,10 +17,10 @@ const moodMap = {
 function MoodForm() {
   const [hasSubmitted, setHasSubmitted] = useState(false);
   const [currentMood, setCurrentMood] = useState(3);
-  
-  const { register, handleSubmit, reset, watch, formState: { errors } } = useForm({
+
+  const { register, handleSubmit, reset, watch } = useForm({
     defaultValues: {
-      entryDate: new Date().toISOString().slice(0, 10),
+      entryDate: localDate(),
       moodRating: 3,
     },
   });
@@ -34,14 +33,11 @@ function MoodForm() {
 
   const onSubmit = async (data) => {
     try {
-      const token = localStorage.getItem('token');
-      await axios.post(`${API_BASE}/mood`, data, {
-        headers: { Authorization: 'Bearer ' + token },
-      });
+      await api.post(`/mood`, data);
 
       setHasSubmitted(true);
       toast.success('SYSTEM: MENTAL SYNC FINALIZED');
-    } catch (error) {
+    } catch {
       toast.error('SYSTEM_ERROR: SYNC FAILED');
     }
   };
@@ -70,12 +66,12 @@ function MoodForm() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 relative z-10">
-        
+
         {/* LEFT COLUMN: SYSTEM BRIEFING OR STABILITY REPORT */}
         <div className="lg:col-span-5">
           <AnimatePresence mode="wait">
             {!hasSubmitted ? (
-              <motion.div 
+              <motion.div
                 key="briefing"
                 initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }}
                 className="bg-cyan-500/5 border border-cyan-500/20 p-6 rounded-2xl relative h-full overflow-hidden"
@@ -103,7 +99,7 @@ function MoodForm() {
                 </div>
               </motion.div>
             ) : (
-              <motion.div 
+              <motion.div
                 key="report"
                 initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
                 className={`p-8 rounded-3xl border-2 h-full flex flex-col justify-between ${currentMood >= 4 ? "border-emerald-500/50 bg-emerald-500/5 shadow-[0_0_30px_rgba(16,185,129,0.1)]" : "border-rose-500/50 bg-rose-500/5 shadow-[0_0_30px_rgba(244,63,94,0.1)]"}`}
@@ -137,7 +133,7 @@ function MoodForm() {
                   </div>
                 </div>
 
-                <button 
+                <button
                   onClick={() => { setHasSubmitted(false); reset(); }}
                   className="mt-8 flex items-center justify-center gap-2 w-full py-4 rounded-xl font-black italic uppercase tracking-widest transition-all bg-slate-900 border border-white/10 text-slate-400 hover:text-white hover:border-cyan-500"
                 >
@@ -150,7 +146,7 @@ function MoodForm() {
 
         {/* RIGHT COLUMN: THE INPUT TERMINAL */}
         <form onSubmit={handleSubmit(onSubmit)} className="lg:col-span-7 space-y-8 bg-slate-900/30 p-8 rounded-3xl border border-white/5 backdrop-blur-sm">
-          
+
           <div className="space-y-2">
               <label className="text-[10px] font-mono text-cyan-500/70 uppercase tracking-widest flex items-center gap-2">
                   <CalendarIcon size={14} /> Entry Date
@@ -168,7 +164,7 @@ function MoodForm() {
                     {moodMap[currentMood]?.label}
                   </span>
               </div>
-              
+
               <div className="relative px-2">
                 <div className="flex justify-between text-2xl mb-4 opacity-50 grayscale hover:grayscale-0 transition-all">
                   {Object.values(moodMap).map((m, i) => (
@@ -177,10 +173,10 @@ function MoodForm() {
                     </span>
                   ))}
                 </div>
-                <input 
-                    type="range" min="1" max="5" 
+                <input
+                    type="range" min="1" max="5"
                     {...register("moodRating", { valueAsNumber: true })}
-                    className="w-full accent-cyan-500 cursor-pointer h-2 bg-slate-800 rounded-lg appearance-none" 
+                    className="w-full accent-cyan-500 cursor-pointer h-2 bg-slate-800 rounded-lg appearance-none"
                 />
               </div>
           </div>

@@ -1,13 +1,13 @@
-import { API_BASE } from "../../api.js";
+import { api, useHealth } from "../../api.js";
 import React, { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { UserCircle2, Menu, X, Download, LogOut, LayoutDashboard, Zap, ShieldCheck, Activity, Trophy } from "lucide-react";
 import { toast, ToastContainer, Slide } from "react-toastify";
 import { motion, AnimatePresence } from "framer-motion";
-import axios from "axios";
 import 'react-toastify/dist/ReactToastify.css';
 
 const Header = ({ isAuthenticated, handleLoginToggle }) => {
+  const health = useHealth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [time, setTime] = useState(new Date());
@@ -20,16 +20,13 @@ const Header = ({ isAuthenticated, handleLoginToggle }) => {
     const fetchHunterData = async () => {
       if (isAuthenticated) {
         try {
-          const token = localStorage.getItem('token');
-          const response = await axios.get(`${API_BASE}/user/me`, {
-            headers: { Authorization: `Bearer ${token}` }
-          });
+          const response = await api.get(`/user/me`);
           setUserData({
             name: response.data.name,
             level: response.data.level
           });
         } catch (error) {
-          console.error("System Sync Failed:", error);
+          console.error("System Sync Failed:", error.response?.status);
         }
       }
     };
@@ -48,20 +45,12 @@ const Header = ({ isAuthenticated, handleLoginToggle }) => {
     handleLoginToggle();
     setDropdownOpen(false);
     setMenuOpen(false);
-    localStorage.clear();
-    sessionStorage.clear();
-    toast.success("SYSTEM: SESSION TERMINATED");
-    navigate("/");
   };
 
   const handleExport = async () => {
     toast.info("SYSTEM: INITIALIZING DATA EXTRACTION...");
     try {
-      const response = await fetch(`${API_BASE}/export/all`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
-      });
-      if (!response.ok) throw new Error('Extraction failed');
-      const blob = await response.blob();
+      const { data: blob } = await api.get("/export/all", { responseType: "blob" });
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -69,8 +58,9 @@ const Header = ({ isAuthenticated, handleLoginToggle }) => {
       document.body.appendChild(link);
       link.click();
       link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       toast.success("SYSTEM: DATA EXPORTED");
-    } catch (error) {
+    } catch {
       toast.error("SYSTEM_ERROR: EXTRACTION FAILED");
     }
   };
@@ -88,7 +78,7 @@ const Header = ({ isAuthenticated, handleLoginToggle }) => {
   return (
     <nav className="bg-slate-950/90 backdrop-blur-xl border-b border-cyan-500/20 w-full z-[1000] fixed top-0 left-0">
       <div className="max-w-[1600px] mx-auto flex items-center justify-between py-3 px-4 md:px-10">
-        
+
         {/* LOGO AREA */}
         <div className="flex items-center gap-6">
           <button
@@ -105,12 +95,12 @@ const Header = ({ isAuthenticated, handleLoginToggle }) => {
 
           {/* System Status Display */}
           <div className="hidden lg:flex items-center gap-4 border-l border-white/10 pl-6 h-8 text-[10px] font-mono font-bold">
-            <div className="flex items-center gap-2 text-emerald-400">
-              <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
-              ONLINE
+            <div className={health.status === "Online" ? "text-emerald-400" : "text-amber-300"}>
+
+              {health.status.toUpperCase()}
             </div>
             <div className="text-slate-500 tracking-widest uppercase">
-              VERSION: 1.2.4-S
+              {health.ms == null ? "API" : health.ms + " ms"}
             </div>
           </div>
         </div>
@@ -127,7 +117,7 @@ const Header = ({ isAuthenticated, handleLoginToggle }) => {
         <div className="flex items-center gap-4">
           {isAuthenticated ? (
             <div className="relative flex items-center gap-4" ref={dropdownRef}>
-              
+
               {/* Hunter Profile HUD */}
               <button
                 onClick={() => setDropdownOpen(!dropdownOpen)}
@@ -149,7 +139,7 @@ const Header = ({ isAuthenticated, handleLoginToggle }) => {
               {/* Desktop Dropdown */}
               <AnimatePresence>
                 {dropdownOpen && (
-                  <motion.div 
+                  <motion.div
                     initial={{ opacity: 0, y: 10, scale: 0.95 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 10, scale: 0.95 }}
@@ -159,20 +149,20 @@ const Header = ({ isAuthenticated, handleLoginToggle }) => {
                       <p className="text-[10px] font-mono text-cyan-500/50 uppercase tracking-widest font-bold">User Protocol</p>
                       <p className="text-white font-black italic text-sm mt-1">{userData.name.toUpperCase()}</p>
                     </div>
-                    
-                    <DropdownItem 
-                      icon={<LayoutDashboard size={16}/>} 
-                      label="Status Window" 
-                      onClick={() => {navigate("/dashboard"); setDropdownOpen(false);}} 
+
+                    <DropdownItem
+                      icon={<LayoutDashboard size={16}/>}
+                      label="Status Window"
+                      onClick={() => {navigate("/dashboard"); setDropdownOpen(false);}}
                     />
-                    <DropdownItem 
-                      icon={<Download size={16} className="text-emerald-400"/>} 
-                      label="Extract Records" 
-                      onClick={handleExport} 
+                    <DropdownItem
+                      icon={<Download size={16} className="text-emerald-400"/>}
+                      label="Extract Records"
+                      onClick={handleExport}
                     />
-                    
+
                     <div className="my-2 border-t border-white/5" />
-                    
+
                     <button
                       onClick={handleLogout}
                       className="flex items-center gap-3 w-full px-4 py-3 text-[11px] font-black text-rose-500 hover:bg-rose-500/10 rounded-xl transition-all uppercase italic tracking-[0.2em]"
@@ -206,7 +196,7 @@ const Header = ({ isAuthenticated, handleLoginToggle }) => {
       {/* Mobile Menu */}
       <AnimatePresence>
         {menuOpen && (
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
@@ -224,7 +214,7 @@ const Header = ({ isAuthenticated, handleLoginToggle }) => {
                   </div>
                 </div>
               )}
-              
+
               <Link to="/dashboard" onClick={() => setMenuOpen(false)} className="flex items-center gap-3 text-slate-200 hover:text-cyan-400 font-black uppercase italic tracking-widest text-sm py-3 transition-colors border-b border-white/5">
                 <Activity size={18} className="text-cyan-500" /> Current Quest
               </Link>

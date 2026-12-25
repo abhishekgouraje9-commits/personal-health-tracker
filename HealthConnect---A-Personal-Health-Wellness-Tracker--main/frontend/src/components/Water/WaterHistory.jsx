@@ -1,9 +1,8 @@
-import { API_BASE } from "../../api.js";
+import { api } from "../../api.js";
 import React, { useState, useEffect } from 'react';
 import { Calendar, Search, Droplets, Trash2, Edit3, Save, X, Database, Lock, Zap, RefreshCw } from 'lucide-react';
 import { toast, ToastContainer, Slide } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
-import axios from 'axios';
 import 'react-toastify/dist/ReactToastify.css';
 
 function WaterHistory() {
@@ -12,15 +11,20 @@ function WaterHistory() {
   const [filterDate, setFilterDate] = useState('');
   const [editId, setEditId] = useState(null);
   const [editData, setEditData] = useState({});
-
-  const token = localStorage.getItem('token');
+  const handleEditClick = row => {
+    setEditId(row.id);
+    setEditData({ ...row });
+  };
+  const handleCancelEdit = () => {
+    setEditId(null);
+    setEditData({});
+  };
+  const handleChange = (key, value) => setEditData(current => ({ ...current, [key]: value }));
 
   const fetchAll = async () => {
     setLoading(true);
     try {
-      const res = await axios.get(`${API_BASE}/water`, {
-        headers: { 'Authorization': 'Bearer ' + token }
-      });
+      const res = await api.get(`/water`);
       setRecords(res.data);
     } catch {
       toast.error('DATABASE_SYNC_ERROR: UNABLE TO RETRIEVE LOGS');
@@ -33,9 +37,7 @@ function WaterHistory() {
     if (!filterDate) return toast.error('Temporal filter: Select a date');
     setLoading(true);
     try {
-      const res = await axios.get(`${API_BASE}/water/byDate?date=${filterDate}`, {
-        headers: { 'Authorization': 'Bearer ' + token }
-      });
+      const res = await api.get(`/water/byDate?date=${filterDate}`);
       setRecords(res.data);
     } catch {
       toast.error('RECORD_NOT_FOUND: COORDINATES EMPTY');
@@ -46,9 +48,7 @@ function WaterHistory() {
 
   const handleDelete = async (id) => {
     try {
-      await axios.delete(`${API_BASE}/water/${id}`, {
-        headers: { 'Authorization': 'Bearer ' + token }
-      });
+      await api.delete(`/water/${id}`);
       setRecords((prev) => prev.filter((r) => r.id !== id));
       toast.success('RECORD PURGED FROM ARCHIVE');
     } catch {
@@ -58,11 +58,9 @@ function WaterHistory() {
 
   const handleSave = async (id) => {
     try {
-      await axios.put(`${API_BASE}/water/${id}`, editData, {
-        headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }
-      });
+      const { data: saved } = await api.put(`/water/${id}`, editData);
       toast.success('SYSTEM UPDATE: VITAL FLUID RECALIBRATED');
-      setRecords((prev) => prev.map((r) => (r.id === id ? { ...r, ...editData } : r)));
+      setRecords((prev) => prev.map((r) => (r.id === id ? saved : r)));
       setEditId(null);
     } catch {
       toast.error('SYNC_ERROR: UPDATE FAILED');
@@ -77,13 +75,13 @@ function WaterHistory() {
   };
 
   const formatDate = (isoDate) => {
-    return new Date(isoDate).toLocaleDateString('en-US', {
+    return new Date(isoDate + "T00:00:00").toLocaleDateString('en-US', {
       year: 'numeric', month: 'short', day: '2-digit'
     });
   };
 
   const isToday = (isoDate) => {
-    return new Date(isoDate).toDateString() === new Date().toDateString();
+    return new Date(isoDate + "T00:00:00").toDateString() === new Date().toDateString();
   };
 
   useEffect(() => { fetchAll(); }, []);
@@ -91,7 +89,7 @@ function WaterHistory() {
   return (
     <div className="bg-slate-950 border-2 border-sky-500/30 p-6 sm:p-8 mt-8 rounded-3xl shadow-[0_0_50px_rgba(14,165,233,0.1)] relative overflow-hidden max-w-7xl mx-auto">
       <ToastContainer position="top-right" autoClose={3000} transition={Slide} theme="dark" />
-      
+
       {/* HUD Watermark */}
       <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
         <Droplets size={240} className="text-sky-500" />
@@ -143,7 +141,7 @@ function WaterHistory() {
                   const editable = isToday(r.intakeDate);
                   const rank = getHydrationRank(r.amountInLiters);
                   return (
-                    <motion.tr 
+                    <motion.tr
                       initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: idx * 0.05 }}
                       key={r.id} className="bg-slate-900/40 hover:bg-slate-900 transition-all border-l-2 border-sky-500/30 group"
                     >
@@ -154,7 +152,7 @@ function WaterHistory() {
                         {editId === r.id ? (
                           <div className="flex items-center gap-2">
                              <input type="number" step="0.1" value={editData.amountInLiters}
-                              onChange={(e) => handleChange(e.target.value)}
+                              onChange={(e) => handleChange("amountInLiters", e.target.value)}
                               className="bg-slate-950 border border-sky-500/50 rounded px-3 py-1 text-white w-24 outline-none focus:border-sky-400" />
                              <span className="text-xs text-sky-500 font-bold">LITERS</span>
                           </div>
@@ -180,10 +178,10 @@ function WaterHistory() {
                               </>
                             ) : (
                               <>
-                                <button onClick={() => handleEditClick(r)} className="text-sky-500 opacity-0 group-hover:opacity-100 transition-all hover:text-sky-400">
+                                <button onClick={() => handleEditClick(r)} className="text-sky-500 opacity-80 group-hover:opacity-100 transition-all hover:text-sky-400">
                                   <Edit3 size={18} />
                                 </button>
-                                <button onClick={() => handleDelete(r.id)} className="text-rose-600 opacity-0 group-hover:opacity-100 transition-all hover:text-rose-400">
+                                <button onClick={() => handleDelete(r.id)} className="text-rose-600 opacity-80 group-hover:opacity-100 transition-all hover:text-rose-400">
                                   <Trash2 size={18} />
                                 </button>
                               </>

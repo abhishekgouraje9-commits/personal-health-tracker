@@ -10,7 +10,7 @@ export default function UserProfileCard({
   exp = 0,
   level = 1
 }) {
-  
+
   // SYSTEM CALCULATIONS
   const expNeeded = level * 500;
   const progress = Math.min((exp / expNeeded) * 100, 100);
@@ -26,7 +26,7 @@ export default function UserProfileCard({
   const rank = getRank(level);
 
   return (
-    <motion.div 
+    <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       className="h-full bg-slate-900/80 backdrop-blur-xl border-2 border-cyan-500/20 rounded-[2rem] overflow-hidden shadow-2xl flex flex-col relative group"
@@ -46,7 +46,7 @@ export default function UserProfileCard({
                 {rank.label}
               </div>
           </div>
-          
+
           {/* LEVEL BADGE */}
           <div className="absolute -top-2 -right-2 bg-cyan-600 text-slate-950 font-black px-2 py-1 rounded-lg text-[10px] italic border-2 border-slate-950 shadow-lg skew-x-[-12deg]">
              LVL {level}
@@ -56,7 +56,7 @@ export default function UserProfileCard({
         <h2 className="text-2xl font-black italic text-white uppercase tracking-tighter text-center">
             {name}
         </h2>
-        
+
         <div className="flex items-center gap-2 mt-1">
             <span className="text-emerald-500 animate-pulse"><Shield size={10} /></span>
             <p className="text-cyan-500/60 text-[9px] font-mono tracking-[0.3em] uppercase font-bold">
@@ -71,7 +71,7 @@ export default function UserProfileCard({
               <span className="text-cyan-400">{exp} <span className="text-slate-600">/ {expNeeded}</span></span>
            </div>
            <div className="w-full bg-slate-950 h-2 rounded-full p-0.5 border border-white/5 shadow-inner">
-             <motion.div 
+             <motion.div
                 initial={{ width: 0 }}
                 animate={{ width: `${progress}%` }}
                 className="h-full bg-gradient-to-r from-cyan-600 via-cyan-400 to-blue-500 rounded-full shadow-[0_0_10px_rgba(6,182,212,0.4)]"
@@ -86,26 +86,26 @@ export default function UserProfileCard({
             <Activity size={12} className="text-cyan-500" />
             <span className="text-[8px] font-mono uppercase tracking-[0.3em] text-white">Biometric_Logs</span>
         </div>
-        
-        <AttributeRow 
-          icon={<Calendar size={14} className="text-rose-400" />} 
-          label="Life Cycle" 
-          value={age} 
-          unit="Yrs" 
+
+        <AttributeRow
+          icon={<Calendar size={14} className="text-rose-400" />}
+          label="Life Cycle"
+          value={age}
+          unit="Yrs"
           color="group-hover:border-rose-500/30"
         />
-        <AttributeRow 
-          icon={<Weight size={14} className="text-emerald-400" />} 
-          label="Body Mass" 
-          value={weight} 
-          unit="Kg" 
+        <AttributeRow
+          icon={<Weight size={14} className="text-emerald-400" />}
+          label="Body Mass"
+          value={weight}
+          unit="Kg"
           color="group-hover:border-emerald-500/30"
         />
-        <AttributeRow 
-          icon={<Ruler size={14} className="text-sky-400" />} 
-          label="Stature" 
-          value={height} 
-          unit="Cm" 
+        <AttributeRow
+          icon={<Ruler size={14} className="text-sky-400" />}
+          label="Stature"
+          value={height}
+          unit="in"
           color="group-hover:border-sky-500/30"
         />
       </div>

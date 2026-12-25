@@ -1,5 +1,5 @@
-import { API_BASE } from "../../api.js";
-import React, { useEffect, useState } from 'react';
+import { api } from "../../api.js";
+import React, { useEffect, useState, useCallback } from 'react';
 import { Bar } from 'react-chartjs-2';
 import {
   Chart as ChartJS,
@@ -11,7 +11,6 @@ import {
   Legend
 } from 'chart.js';
 import moment from 'moment';
-import axios from 'axios';
 import { Moon, Zap, Calendar, Info } from 'lucide-react';
 import Loader from '../Loader';
 
@@ -36,16 +35,14 @@ function SleepChart({ width = '', marginTop = '', marginLR = '' }) {
   const [chartData, setChartData] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const fetchSleepData = async () => {
+  const fetchSleepData = useCallback(async () => {
     const year = new Date().getFullYear();
     const monthNum = monthMap[selectedMonth];
     const queryMonth = `${year}-${monthNum}`;
 
     setLoading(true);
     try {
-      const res = await axios.get(`${API_BASE}/analytics/sleep-summary?month=${queryMonth}`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
-      });
+      const res = await api.get(`/analytics/sleep-summary?month=${queryMonth}`);
 
       const responseData = res.data;
       const daysInMonth = moment(queryMonth, 'YYYY-MM').daysInMonth();
@@ -87,19 +84,19 @@ function SleepChart({ width = '', marginTop = '', marginLR = '' }) {
         suggestedMax: Math.ceil(Math.max(...data, 8) * 1.2)
       });
     } catch (err) {
-      console.error('Error fetching sleep data:', err);
+      console.error('Error fetching sleep data:', err.response?.status);
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedMonth]);
 
   useEffect(() => {
     fetchSleepData();
-  }, [selectedMonth]);
+  }, [fetchSleepData]);
 
   return (
     <div className={`relative bg-slate-950 border border-emerald-500/30 p-6 rounded-2xl shadow-[0_0_30px_rgba(16,185,129,0.1)] overflow-hidden ${width} ${marginTop} ${marginLR}`}>
-      
+
       {/* HUD Background Element */}
       <div className="absolute -top-10 -left-10 opacity-5 rotate-12">
         <Moon size={200} className="text-emerald-500" />

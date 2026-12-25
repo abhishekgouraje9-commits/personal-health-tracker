@@ -1,4 +1,4 @@
-import { API_BASE } from "../api.js";
+import { api } from "../api.js";
 import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { User, ShieldCheck, Zap, RefreshCcw, Edit3, Save, X, Activity, Fingerprint, Trophy } from 'lucide-react';
@@ -11,7 +11,6 @@ function UserProfileForm() {
     register,
     handleSubmit,
     watch,
-    formState: { errors },
     reset,
   } = useForm();
 
@@ -19,8 +18,6 @@ function UserProfileForm() {
   const [isEditable, setIsEditable] = useState(false);
   const [bmi, setBmi] = useState(null);
   const [systemStats, setSystemStats] = useState({ level: 1, exp: 0 });
-
-  const API_URL = `${API_BASE}/user/me`;
 
   // Watchers for live calculation
   const weight = watch("weight");
@@ -51,17 +48,12 @@ function UserProfileForm() {
   useEffect(() => {
     const fetchUserData = async () => {
       try {
-        const token = localStorage.getItem("token");
-        const response = await fetch(API_URL, {
-          headers: { "Authorization": `Bearer ${token}` },
-        });
-        if (!response.ok) throw new Error("Sync failed");
-        const userData = await response.json();
-        
+        const { data: userData } = await api.get("/user/me");
+
         // Update form and system stats
         reset(userData);
         setSystemStats({ level: userData.level, exp: userData.exp });
-      } catch (error) {
+      } catch {
         toast.error("SYSTEM_ERROR: Identity sync failed.");
       }
     };
@@ -71,20 +63,11 @@ function UserProfileForm() {
   const onSubmit = async (data) => {
     try {
       setIsLoading(true);
-      const token = localStorage.getItem("token");
-      const response = await fetch(API_URL, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`,
-        },
-        body: JSON.stringify(data),
-      });
-
-      if (!response.ok) throw new Error("Update failed");
+      const { name, age, weight, height } = data;
+      await api.put("/user/me", { name, age, weight, height });
       toast.success("SYSTEM: IDENTITY PARAMETERS SYNCHRONIZED");
       setIsEditable(false);
-    } catch (error) {
+    } catch {
       toast.error("SYSTEM_ERROR: Parameter sync failed");
     } finally {
       setIsLoading(false);
@@ -96,17 +79,17 @@ function UserProfileForm() {
   return (
     <div className="min-h-screen bg-slate-950 p-4 md:p-10 pt-28">
       <ToastContainer position="top-right" autoClose={3000} transition={Slide} theme="dark" />
-      
-      <motion.div 
+
+      <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         className="max-w-6xl mx-auto bg-slate-900/40 backdrop-blur-xl border border-cyan-500/20 rounded-[3rem] overflow-hidden shadow-[0_0_80px_rgba(6,182,212,0.05)]"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12">
-          
+
           {/* LEFT PANEL: SYSTEM STATUS & LEVEL */}
           <div className="lg:col-span-4 bg-cyan-500/[0.03] p-10 border-b lg:border-b-0 lg:border-r border-white/5 flex flex-col items-center text-center">
-            
+
             <div className="relative mb-8">
               <div className="absolute inset-0 bg-cyan-500 rounded-3xl blur-3xl opacity-10"></div>
               <div className="w-40 h-40 bg-slate-950 border-4 border-cyan-500/50 rounded-[2.5rem] flex items-center justify-center relative shadow-2xl rotate-3">
@@ -131,7 +114,7 @@ function UserProfileForm() {
                   <p className="text-xs font-black text-cyan-400 italic">{systemStats.exp} / {expNeeded} XP</p>
                </div>
                <div className="w-full bg-slate-800/50 h-2 rounded-full overflow-hidden border border-white/5">
-                 <motion.div 
+                 <motion.div
                     initial={{ width: 0 }}
                     animate={{ width: `${progress}%` }}
                     className="h-full bg-gradient-to-r from-cyan-600 to-blue-400 shadow-[0_0_15px_rgba(6,182,212,0.5)]"
@@ -167,22 +150,22 @@ function UserProfileForm() {
                   <p className="text-[10px] font-mono text-slate-500 uppercase tracking-widest mt-1">Identity Encryption: 256-Bit</p>
                 </div>
               </div>
-              
+
               <AnimatePresence mode="wait">
                 {!isEditable ? (
-                  <motion.button 
+                  <motion.button
                     key="edit"
                     initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}
-                    onClick={() => setIsEditable(true)} 
+                    onClick={() => setIsEditable(true)}
                     className="flex items-center gap-2 px-6 py-2.5 bg-slate-800 text-cyan-400 rounded-2xl hover:bg-white hover:text-slate-950 transition-all font-black text-xs uppercase italic tracking-widest shadow-lg"
                   >
                     <Edit3 size={16} /> Modify Data
                   </motion.button>
                 ) : (
-                  <motion.button 
+                  <motion.button
                     key="cancel"
                     initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}
-                    onClick={() => { setIsEditable(false); reset(); }} 
+                    onClick={() => { setIsEditable(false); reset(); }}
                     className="p-3 bg-rose-500/10 text-rose-500 rounded-2xl hover:bg-rose-500 hover:text-white transition-all"
                   >
                     <X size={20} />
@@ -204,7 +187,7 @@ function UserProfileForm() {
                   <div className="w-2.5 h-2.5 bg-emerald-500 rounded-full animate-pulse shadow-[0_0_10px_#10b981]" />
                   <span className="text-[10px] font-mono text-slate-400 uppercase tracking-widest font-bold">Neural Link Stable</span>
                 </div>
-                
+
                 <AnimatePresence>
                   {isEditable && (
                     <motion.button

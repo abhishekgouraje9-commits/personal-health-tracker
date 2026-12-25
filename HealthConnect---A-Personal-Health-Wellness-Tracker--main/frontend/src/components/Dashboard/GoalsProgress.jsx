@@ -1,7 +1,6 @@
-import { API_BASE } from "../../api.js";
+import { api, localDate } from "../../api.js";
 import React, { useState, useEffect } from 'react';
 import { Target, Footprints, Clock, Zap, Award } from 'lucide-react';
-import axios from 'axios';
 import { motion } from 'framer-motion';
 
 export default function GoalsProgress({ tittle = "n/a" }) {
@@ -20,14 +19,8 @@ export default function GoalsProgress({ tittle = "n/a" }) {
       setErrorMsg(null);
       try {
         const type = isWeekly ? 'weekly' : 'daily';
-        const response = await axios.get(
-          `${API_BASE}/progress?type=${type}`,
-          {
-            headers: {
-              Authorization: `Bearer ${localStorage.getItem("token")}`,
-            },
-          }
-        );
+        const response = await api.get(
+          `/progress?type=${type}&today=${localDate()}`);
 
         // Debug log to see what the server returns
 
@@ -40,7 +33,7 @@ export default function GoalsProgress({ tittle = "n/a" }) {
           setDailyData(response.data.daily || null);
         }
       } catch (error) {
-        console.error("System Error during sync:", error);
+        console.error("System Error during sync:", error.response?.status);
         setErrorMsg("DATABASE_SYNC_FAILURE");
       } finally {
         setLoading(false);

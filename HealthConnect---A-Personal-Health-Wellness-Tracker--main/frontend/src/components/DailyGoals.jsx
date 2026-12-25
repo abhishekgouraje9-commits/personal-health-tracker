@@ -1,15 +1,14 @@
-import { API_BASE } from "../api.js";
+import { api, localDate } from "../api.js";
 import React, { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Flame, Footprints, Clock, CalendarDays, Zap, Award, Target } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import axios from "axios";
 
 function DailyGoals() {
   const [projectedExp, setProjectedExp] = useState(0);
   const [isSuccess, setIsSuccess] = useState(false);
 
-  const { register, handleSubmit, watch, formState: { errors } } = useForm({
+  const { register, handleSubmit, watch } = useForm({
     defaultValues: {
       caloriesBurned: 0,
       outOfCaloriesBurned: 2000,
@@ -17,7 +16,7 @@ function DailyGoals() {
       targetSteps: 10000,
       spendWorkoutTime: 0,
       outOfWorkoutTime: 60,
-      date: new Date().toISOString().slice(0, 10),
+      date: localDate(),
     },
   });
 
@@ -28,7 +27,7 @@ function DailyGoals() {
     const calExp = (values.caloriesBurned / values.outOfCaloriesBurned) * 150;
     const stepExp = (values.stepsTaken / values.targetSteps) * 100;
     const workExp = (values.spendWorkoutTime / values.outOfWorkoutTime) * 250;
-    
+
     // Total EXP capped at 500 per day for balance
     const total = Math.round(Math.min(calExp + stepExp + workExp, 500));
     setProjectedExp(isNaN(total) ? 0 : total);
@@ -38,22 +37,20 @@ function DailyGoals() {
     try {
       // Add the calculated EXP to the payload for the backend to verify
       const payload = { ...data, earnedExp: projectedExp };
-      await axios.post(`${API_BASE}/progress`, payload, {
-        headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
-      });
+      await api.post(`/progress`, payload);
       setIsSuccess(true);
       setTimeout(() => setIsSuccess(false), 5000);
     } catch (error) {
-        console.error("System Error:", error);
+        console.error("System Error:", error.response?.status);
     }
   };
 
   return (
     <div className="relative w-full max-w-4xl mt-10 mx-auto bg-slate-950 border-2 border-cyan-500/30 rounded-3xl p-8 shadow-[0_0_50px_rgba(6,182,212,0.1)] overflow-hidden">
-      
+
       {/* Cinematic Background Glow */}
       <div className="absolute -top-24 -right-24 w-64 h-64 bg-cyan-500/10 blur-[100px]" />
-      
+
       {/* Header Area */}
       <div className="flex justify-between items-center mb-10 border-b border-cyan-500/20 pb-6">
         <div>
@@ -72,37 +69,37 @@ function DailyGoals() {
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        
+
         {/* Left Column: Data Entry */}
         <div className="space-y-6">
-          <QuestInput 
-            label="Date of Quest" 
-            icon={<CalendarDays />} 
-            type="date" 
-            register={register("date")} 
+          <QuestInput
+            label="Date of Quest"
+            icon={<CalendarDays />}
+            type="date"
+            register={register("date")}
           />
 
           <div className="bg-slate-900/50 p-4 rounded-2xl border border-white/5 space-y-4">
-            <QuestInput 
-                label="Strength Training (Calories)" 
-                icon={<Flame className="text-orange-500" />} 
-                register={register("caloriesBurned")} 
+            <QuestInput
+                label="Strength Training (Calories)"
+                icon={<Flame className="text-orange-500" />}
+                register={register("caloriesBurned")}
                 targetRegister={register("outOfCaloriesBurned")}
                 currentValue={values.caloriesBurned}
                 targetValue={values.outOfCaloriesBurned}
             />
-            <QuestInput 
-                label="Agility Training (Steps)" 
-                icon={<Footprints className="text-emerald-500" />} 
-                register={register("stepsTaken")} 
+            <QuestInput
+                label="Agility Training (Steps)"
+                icon={<Footprints className="text-emerald-500" />}
+                register={register("stepsTaken")}
                 targetRegister={register("targetSteps")}
                 currentValue={values.stepsTaken}
                 targetValue={values.targetSteps}
             />
-            <QuestInput 
-                label="Endurance Training (Minutes)" 
-                icon={<Clock className="text-cyan-500" />} 
-                register={register("spendWorkoutTime")} 
+            <QuestInput
+                label="Endurance Training (Minutes)"
+                icon={<Clock className="text-cyan-500" />}
+                register={register("spendWorkoutTime")}
                 targetRegister={register("outOfWorkoutTime")}
                 currentValue={values.spendWorkoutTime}
                 targetValue={values.outOfWorkoutTime}
@@ -115,8 +112,8 @@ function DailyGoals() {
             <div className="relative w-48 h-48 flex items-center justify-center">
                 <svg className="w-full h-full transform -rotate-90">
                     <circle cx="96" cy="96" r="88" fill="transparent" stroke="currentColor" strokeWidth="8" className="text-slate-800" />
-                    <motion.circle 
-                        cx="96" cy="96" r="88" fill="transparent" stroke="currentColor" strokeWidth="8" 
+                    <motion.circle
+                        cx="96" cy="96" r="88" fill="transparent" stroke="currentColor" strokeWidth="8"
                         strokeDasharray={553}
                         initial={{ strokeDashoffset: 553 }}
                         animate={{ strokeDashoffset: 553 - (553 * (projectedExp / 500)) }}
@@ -151,7 +148,7 @@ function DailyGoals() {
       {/* Success Notification */}
       <AnimatePresence>
         {isSuccess && (
-          <motion.div 
+          <motion.div
             initial={{ y: 50, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 50, opacity: 0 }}
             className="absolute bottom-10 left-1/2 -translate-x-1/2 bg-cyan-400 text-slate-950 px-8 py-3 rounded-full font-black italic shadow-[0_0_30px_#22d3ee]"
           >
@@ -166,28 +163,28 @@ function DailyGoals() {
 // Sub-component for inputs to keep main code clean
 function QuestInput({ label, icon, type = "number", register, targetRegister, currentValue, targetValue }) {
     const progress = Math.min((currentValue / targetValue) * 100, 100);
-    
+
     return (
         <div className="space-y-2">
             <label className="flex items-center gap-2 text-[10px] font-mono text-slate-400 uppercase tracking-widest">
                 {icon} {label}
             </label>
             <div className="flex gap-2">
-                <input 
-                    type={type} {...register} 
-                    className="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-cyan-500 outline-none transition-all font-mono text-sm" 
+                <input
+                    type={type} {...register}
+                    className="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-cyan-500 outline-none transition-all font-mono text-sm"
                 />
                 {targetRegister && (
-                    <input 
-                        type="number" {...targetRegister} 
-                        className="w-24 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-500 focus:border-cyan-500 outline-none transition-all font-mono text-sm" 
+                    <input
+                        type="number" {...targetRegister}
+                        className="w-24 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-slate-500 focus:border-cyan-500 outline-none transition-all font-mono text-sm"
                         placeholder="Target"
                     />
                 )}
             </div>
             {targetRegister && (
                 <div className="h-1 w-full bg-slate-800 rounded-full overflow-hidden">
-                    <motion.div 
+                    <motion.div
                         initial={{ width: 0 }} animate={{ width: `${progress}%` }}
                         className="h-full bg-cyan-500 shadow-[0_0_10px_#06b6d4]"
                     />

@@ -1,9 +1,8 @@
-import { API_BASE } from "../../api.js";
+import { api } from "../../api.js";
 import React, { useState, useEffect } from "react";
 import { Calendar, Search, BrainCircuit, Trash2, Edit3, Save, X, Database, Lock, Zap, MessageSquare, RefreshCw } from "lucide-react";
 import { toast, ToastContainer, Slide } from "react-toastify";
 import { motion, AnimatePresence } from "framer-motion";
-import axios from "axios";
 import "react-toastify/dist/ReactToastify.css";
 
 const moodMap = {
@@ -20,18 +19,23 @@ function MoodHistory() {
   const [filterDate, setFilterDate] = useState("");
   const [editId, setEditId] = useState(null);
   const [editData, setEditData] = useState({});
+  const handleEditClick = row => {
+    setEditId(row.id);
+    setEditData({ ...row });
+  };
+  const handleCancelEdit = () => {
+    setEditId(null);
+    setEditData({});
+  };
+  const handleChange = (key, value) => setEditData(current => ({ ...current, [key]: value }));
   const [showNotesModal, setShowNotesModal] = useState(false);
   const [modalContent, setModalContent] = useState("");
   const [isEditingNote, setIsEditingNote] = useState(false);
 
-  const token = localStorage.getItem("token");
-
   const fetchAllMoods = async () => {
     setLoading(true);
     try {
-      const res = await axios.get(`${API_BASE}/mood`, {
-        headers: { Authorization: "Bearer " + token },
-      });
+      const res = await api.get(`/mood`);
       setMoods(res.data);
     } catch {
       toast.error("DATABASE_SYNC_ERROR: UNABLE TO RETRIEVE MENTAL LOGS");
@@ -40,13 +44,13 @@ function MoodHistory() {
     }
   };
 
+  useEffect(() => { fetchAllMoods(); }, []);
+
   const fetchByDate = async () => {
     if (!filterDate) return toast.error("Please provide temporal coordinates (date)");
     setLoading(true);
     try {
-      const res = await axios.get(`${API_BASE}/mood/byDate?date=${filterDate}`, {
-        headers: { Authorization: "Bearer " + token },
-      });
+      const res = await api.get(`/mood/byDate?date=${filterDate}`);
       setMoods(res.data);
     } catch {
       toast.error("NO MENTAL FREQUENCY DETECTED ON THIS DATE");
@@ -57,9 +61,7 @@ function MoodHistory() {
 
   const handleDelete = async (id) => {
     try {
-      await axios.delete(`${API_BASE}/mood/${id}`, {
-        headers: { Authorization: "Bearer " + token },
-      });
+      await api.delete(`/mood/${id}`);
       setMoods((prev) => prev.filter((m) => m.id !== id));
       toast.success("MENTAL LOG PURGED FROM ARCHIVE");
     } catch {
@@ -69,11 +71,9 @@ function MoodHistory() {
 
   const handleSave = async (id) => {
     try {
-      await axios.put(`${API_BASE}/mood/${id}`, editData, {
-        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-      });
+      const { data: saved } = await api.put(`/mood/${id}`, editData);
       toast.success("SYSTEM UPDATE: MENTAL LOG OVERWRITTEN");
-      setMoods((prev) => prev.map((m) => (m.id === id ? { ...m, ...editData } : m)));
+      setMoods((prev) => prev.map((m) => (m.id === id ? saved : m)));
       setEditId(null);
     } catch {
       toast.error("SYNC_ERROR: UPDATE FAILED");
@@ -88,7 +88,7 @@ function MoodHistory() {
       <AnimatePresence>
         {showNotesModal && (
           <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-            <motion.div 
+            <motion.div
               initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
               className="bg-slate-900 border-2 border-cyan-500/50 rounded-2xl p-6 w-full max-w-md"
             >
@@ -157,15 +157,15 @@ function MoodHistory() {
             </thead>
             <tbody>
               {moods.map((m, idx) => {
-                const editable = new Date(m.entryDate).toDateString() === new Date().toDateString();
+                const editable = new Date(m.entryDate + "T00:00:00").toDateString() === new Date().toDateString();
                 const currentRank = moodMap[editId === m.id ? editData.moodRating : m.moodRating] || moodMap[3];
                 return (
-                  <motion.tr 
+                  <motion.tr
                     initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: idx * 0.05 }}
                     key={m.id} className="bg-slate-900/40 hover:bg-slate-900 transition-all border-l-2 border-cyan-500/30 group"
                   >
                     <td className="px-6 py-4 font-mono text-xs text-slate-400">
-                      {new Date(m.entryDate).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })}
+                      {new Date(m.entryDate + "T00:00:00").toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })}
                     </td>
                     <td className="px-6 py-4">
                       {editId === m.id ? (
@@ -197,10 +197,10 @@ function MoodHistory() {
                           </div>
                         ) : (
                           <div className="flex justify-end gap-2">
-                             <button onClick={() => handleEditClick(m)} className="text-cyan-500 opacity-0 group-hover:opacity-100 transition-all hover:text-cyan-400">
+                             <button onClick={() => handleEditClick(m)} className="text-cyan-500 opacity-80 group-hover:opacity-100 transition-all hover:text-cyan-400">
                                 <Edit3 size={18} />
                              </button>
-                             <button onClick={() => handleDelete(m.id)} className="text-rose-600 opacity-0 group-hover:opacity-100 transition-all hover:text-rose-400">
+                             <button onClick={() => handleDelete(m.id)} className="text-rose-600 opacity-80 group-hover:opacity-100 transition-all hover:text-rose-400">
                                 <Trash2 size={18} />
                              </button>
                           </div>

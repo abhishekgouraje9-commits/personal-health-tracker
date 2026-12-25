@@ -1,8 +1,10 @@
+import { useHealth } from "../../api.js";
 import React from "react";
 import { motion } from "framer-motion";
 import { Zap, Terminal, ShieldCheck, Cpu } from "lucide-react";
 
 const Footer = () => {
+  const health = useHealth();
   const currentYear = new Date().getFullYear();
 
   return (
@@ -12,7 +14,7 @@ const Footer = () => {
 
       <div className="container mx-auto px-6 md:px-12 relative z-10">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-10 mb-12">
-          
+
           {/* 1. SYSTEM IDENTITY */}
           <div className="space-y-4">
             <div className="flex items-center gap-2">
@@ -24,16 +26,16 @@ const Footer = () => {
               </span>
             </div>
             <p className="text-[10px] font-mono text-slate-500 uppercase tracking-widest leading-loose max-w-xs">
-              Autonomous growth architect. Monitoring vital signs and physical fortification since initialization.
+              Personal Health Tracker • Portfolio demo. Use fictional data only.
             </p>
           </div>
 
           {/* 2. CORE PROTOCOLS */}
           <div className="flex flex-col gap-3">
             <h4 className="text-[10px] font-black text-cyan-500 uppercase tracking-[0.4em] mb-2">Core_Protocols</h4>
-            <FooterLink label="Neural_Link_Status" value="Stable" color="text-emerald-500" />
-            <FooterLink label="Database_Sync" value="100.0%" color="text-cyan-400" />
-            <FooterLink label="Encryption_Seq" value="Active" color="text-blue-500" />
+            <FooterLink label="API" value={health.status} color="text-emerald-500" />
+            <FooterLink label="Storage" value={health.storage} color="text-cyan-400" />
+            <FooterLink label="Last health check" value={health.ms == null ? "Pending" : health.ms + " ms"} color="text-blue-500" />
           </div>
 
           {/* 3. SYSTEM QUOTES */}
@@ -66,9 +68,9 @@ const Footer = () => {
 
           {/* PULSING STATUS */}
           <div className="flex items-center gap-3 px-4 py-1.5 bg-slate-900 rounded-full border border-cyan-500/20 shadow-[0_0_15px_rgba(6,182,212,0.1)]">
-             <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse shadow-[0_0_8px_#10b981]" />
+             <div className="w-1.5 h-1.5 bg-cyan-500 rounded-full animate-pulse shadow-[0_0_8px_#10b981]" />
              <span className="text-[9px] font-mono font-black text-white uppercase tracking-tighter">
-                System Online: <span className="text-emerald-400">All Modules Functional</span>
+                API • {health.status}
              </span>
           </div>
         </div>

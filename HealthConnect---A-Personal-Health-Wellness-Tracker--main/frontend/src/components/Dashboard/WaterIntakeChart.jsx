@@ -1,5 +1,5 @@
-import { API_BASE } from "../../api.js";
-import React, { useEffect, useState } from 'react';
+import { api } from "../../api.js";
+import React, { useEffect, useState, useCallback } from 'react';
 import { Bar } from 'react-chartjs-2';
 import {
   Chart as ChartJS,
@@ -11,7 +11,6 @@ import {
   Legend
 } from 'chart.js';
 import moment from 'moment';
-import axios from 'axios';
 import { Droplets, Calendar, Waves, Info } from 'lucide-react';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
@@ -27,16 +26,14 @@ function WaterIntakeChart({ width = '', marginTop = '', marginLR = '' }) {
   const [chartData, setChartData] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     const currentYear = new Date().getFullYear();
     const monthNum = monthMap[selectedMonth];
     const queryMonth = `${currentYear}-${monthNum}`;
 
     setLoading(true);
     try {
-      const res = await axios.get(`${API_BASE}/analytics/water-intake?month=${queryMonth}`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
-      });
+      const res = await api.get(`/analytics/water-intake?month=${queryMonth}`);
 
       const responseData = res.data;
       const daysInMonth = moment(queryMonth, 'YYYY-MM').daysInMonth();
@@ -74,15 +71,15 @@ function WaterIntakeChart({ width = '', marginTop = '', marginLR = '' }) {
         ]
       });
     } catch (err) {
-      console.error(err);
+      console.error("Analytics unavailable", err.response?.status);
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedMonth]);
 
   useEffect(() => {
     fetchData();
-  }, [selectedMonth]);
+  }, [fetchData]);
 
   return (
     <div className={`relative bg-white/5 backdrop-blur-xl border border-white/10 p-6 rounded-3xl shadow-[0_0_40px_rgba(34,211,238,0.08)] hover:scale-[1.01] transition-all duration-300 overflow-hidden ${width} ${marginTop} ${marginLR}`}>

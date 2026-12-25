@@ -1,10 +1,10 @@
 import React, { useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { 
-  Dumbbell, Home, BarChart2, Clock, User, Smile, 
-  BedDouble, BookText, HeartPulse, Droplets, History, 
-  Utensils, X, LayoutGrid, LogOut, ClipboardList 
+import {
+  Dumbbell, Home, BarChart2, Clock, User, Smile,
+  BedDouble, BookText, HeartPulse, Droplets, History,
+  Utensils, X, LayoutGrid, LogOut, ClipboardList
 } from "lucide-react";
 
 const links = [
@@ -21,22 +21,18 @@ const links = [
   { name: "Health", path: "/moodHistory", icon: <HeartPulse /> },
   { name: "Food", path: "/foodintake", icon: <Utensils /> },
   // ✅ ADDED FOOD HISTORY LINK
-  { name: "Nutrients", path: "/FoodHistory", icon: <ClipboardList /> }, 
+  { name: "Nutrients", path: "/FoodHistory", icon: <ClipboardList /> },
 ];
 
-function SideBar() {
+function SideBar({ onLogout }) {
   const [isOpen, setIsOpen] = useState(false);
-  const navigate = useNavigate();
-
   const handleLogOut = () => {
-    localStorage.removeItem("token");
-    window.dispatchEvent(new Event("authChanged"));
-    navigate("/");
     setIsOpen(false);
+    onLogout();
   };
 
   // Increased radius slightly to accommodate the 13th link
-  const radius = 250; 
+  const radius = 250;
 
   return (
     <>
@@ -67,7 +63,7 @@ function SideBar() {
 
             {/* The "System" Circle Container */}
             <div className="relative flex items-center justify-center">
-              
+
               {/* Close Button in the very center */}
               <motion.button
                 initial={{ scale: 0, rotate: -180 }}
@@ -80,7 +76,7 @@ function SideBar() {
               </motion.button>
 
               {/* Decorative Pulsing Ring */}
-              <motion.div 
+              <motion.div
                 initial={{ scale: 0.8, opacity: 0 }}
                 animate={{ scale: 1.2, opacity: 0.1 }}
                 transition={{ repeat: Infinity, duration: 3, repeatType: "reverse" }}
@@ -99,11 +95,11 @@ function SideBar() {
                     initial={{ x: 0, y: 0, opacity: 0, scale: 0 }}
                     animate={{ x, y, opacity: 1, scale: 1 }}
                     exit={{ x: 0, y: 0, opacity: 0, scale: 0 }}
-                    transition={{ 
-                        type: "spring", 
-                        stiffness: 120, 
-                        damping: 14, 
-                        delay: index * 0.03 
+                    transition={{
+                        type: "spring",
+                        stiffness: 120,
+                        damping: 14,
+                        delay: index * 0.03
                     }}
                     className="absolute"
                   >
@@ -112,8 +108,8 @@ function SideBar() {
                       onClick={() => setIsOpen(false)}
                       className={({ isActive }) => `
                         group flex flex-col items-center justify-center w-20 h-20 rounded-2xl border-2 transition-all duration-300
-                        ${isActive 
-                            ? "bg-cyan-500 border-white text-white shadow-[0_0_30px_rgba(34,211,238,0.8)] scale-110" 
+                        ${isActive
+                            ? "bg-cyan-500 border-white text-white shadow-[0_0_30px_rgba(34,211,238,0.8)] scale-110"
                             : "bg-gray-900/60 border-cyan-500/40 text-cyan-400 hover:border-cyan-300 hover:text-cyan-200 hover:bg-gray-800"
                         }
                       `}

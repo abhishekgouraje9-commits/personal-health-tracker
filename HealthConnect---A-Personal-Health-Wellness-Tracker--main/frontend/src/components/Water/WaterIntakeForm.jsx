@@ -1,16 +1,15 @@
-import { API_BASE } from "../../api.js";
-import React, { useState, useEffect } from "react";
+import { api, localDate } from "../../api.js";
+import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { CalendarIcon, Droplet, Zap, Waves, ShieldCheck, RefreshCcw, Info } from "lucide-react";
 import { toast, ToastContainer, Slide } from "react-toastify";
 import { motion, AnimatePresence } from "framer-motion";
-import axios from "axios";
 import "react-toastify/dist/ReactToastify.css";
 
 function WaterIntakeForm() {
-  const { register, handleSubmit, reset, watch, formState: { errors } } = useForm({
+  const { register, handleSubmit, reset, watch } = useForm({
     defaultValues: {
-      intakeDate: new Date().toISOString().slice(0, 10),
+      intakeDate: localDate(),
       amountInLiters: 2.0
     }
   });
@@ -18,21 +17,18 @@ function WaterIntakeForm() {
   const [hasSubmitted, setHasSubmitted] = useState(false);
   const [syncStatus, setSyncStatus] = useState("");
   const [litersLogged, setLitersLogged] = useState(0);
-  
+
   // Watch input for live HUD updates
   const amountInLiters = watch("amountInLiters");
 
   const onSubmit = async (data) => {
     try {
-      const token = localStorage.getItem("token");
       const status = data.amountInLiters >= 2.5 ? "perfect" : "stable";
-      
+
       setLitersLogged(data.amountInLiters);
       setSyncStatus(status);
 
-      await axios.post(`${API_BASE}/water`, data, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      await api.post(`/water`, data);
       setHasSubmitted(true);
 
       toast.success("SYSTEM: MP REGENERATED");
@@ -66,12 +62,12 @@ function WaterIntakeForm() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 relative z-10">
-        
+
         {/* LEFT COLUMN: SYSTEM BRIEFING OR SYNC REPORT */}
         <div className="lg:col-span-5">
           <AnimatePresence mode="wait">
             {!hasSubmitted ? (
-              <motion.div 
+              <motion.div
                 key="briefing"
                 initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }}
                 className="bg-sky-500/5 border border-sky-500/20 p-6 rounded-2xl relative h-full overflow-hidden"
@@ -99,7 +95,7 @@ function WaterIntakeForm() {
                 </div>
               </motion.div>
             ) : (
-              <motion.div 
+              <motion.div
                 key="report"
                 initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
                 className={`p-8 rounded-3xl border-2 h-full flex flex-col justify-between ${syncStatus === "perfect" ? "border-emerald-500/50 bg-emerald-500/5 shadow-[0_0_30px_rgba(16,185,129,0.1)]" : "border-sky-500/50 bg-sky-500/5 shadow-[0_0_30px_rgba(14,165,233,0.1)]"}`}
@@ -110,10 +106,10 @@ function WaterIntakeForm() {
                   </h3>
                   <div className="flex items-center gap-2 mb-6">
                     <div className="h-1 flex-1 bg-slate-800 rounded-full overflow-hidden">
-                       <motion.div 
-                        initial={{ width: 0 }} 
-                        animate={{ width: `${Math.min((litersLogged / 3) * 100, 100)}%` }} 
-                        className={`h-full ${syncStatus === "perfect" ? "bg-emerald-500" : "bg-sky-500"}`} 
+                       <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${Math.min((litersLogged / 3) * 100, 100)}%` }}
+                        className={`h-full ${syncStatus === "perfect" ? "bg-emerald-500" : "bg-sky-500"}`}
                        />
                     </div>
                     <span className="text-xs font-mono text-slate-400">{litersLogged}L / 3L</span>
@@ -136,7 +132,7 @@ function WaterIntakeForm() {
                   </div>
                 </div>
 
-                <button 
+                <button
                   onClick={() => { setHasSubmitted(false); reset(); }}
                   className="mt-8 flex items-center justify-center gap-2 w-full py-4 rounded-xl font-black italic uppercase tracking-widest transition-all bg-slate-900 border border-white/10 text-slate-400 hover:text-white hover:border-sky-500"
                 >
@@ -149,7 +145,7 @@ function WaterIntakeForm() {
 
         {/* RIGHT COLUMN: THE FORM */}
         <form onSubmit={handleSubmit(onSubmit)} className="lg:col-span-7 space-y-8 bg-slate-900/30 p-8 rounded-3xl border border-white/5 backdrop-blur-sm">
-          
+
           <div className="space-y-2">
               <label className="text-[10px] font-mono text-sky-500/70 uppercase tracking-widest flex items-center gap-2">
                   <CalendarIcon size={14} /> Log Date
@@ -167,13 +163,13 @@ function WaterIntakeForm() {
                     {amountInLiters} LITERS
                   </span>
               </div>
-              <input 
-                  type="range" 
-                  step="0.1" 
-                  min="0.1" 
-                  max="5.0" 
+              <input
+                  type="range"
+                  step="0.1"
+                  min="0.1"
+                  max="5.0"
                   {...register("amountInLiters", { valueAsNumber: true })}
-                  className="w-full accent-sky-500 cursor-pointer h-2 bg-slate-800 rounded-lg appearance-none" 
+                  className="w-full accent-sky-500 cursor-pointer h-2 bg-slate-800 rounded-lg appearance-none"
               />
               <div className="flex justify-between text-[10px] font-mono text-slate-600">
                 <span>0.1 L</span>

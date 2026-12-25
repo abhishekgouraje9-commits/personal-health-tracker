@@ -1,16 +1,16 @@
-import { API_BASE, demoNotice } from "../../api.js";
+import { api, useHealth, checkHealth } from "../../api.js";
 import { Link } from "react-router-dom";
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import { User, Mail, Lock, Activity, Ruler, Weight, ArrowRight, ArrowLeft, ShieldCheck, Zap, RefreshCw } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import axios from "axios";
 import { toast, ToastContainer, Slide } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
 export default function SignUpForm() {
   const [phase, setPhase] = useState(1); // 1: Credentials, 2: Biometrics
+  const health = useHealth();
   const [showPassword, setShowPassword] = useState(false);
   const [isAwakening, setIsAwakening] = useState(false);
 
@@ -33,10 +33,8 @@ export default function SignUpForm() {
   const onSubmit = async (data) => {
     setIsAwakening(true);
     try {
-      // System Simulation Delay
-      await new Promise(r => setTimeout(r, 2000));
-      
-      await axios.post(`${API_BASE}/auth/register`, data);
+
+      await api.post(`/auth/register`, data);
       toast.success("Registration complete. Use Sign in below.");
       reset();
       setPhase(1);
@@ -58,7 +56,7 @@ export default function SignUpForm() {
 
       <ToastContainer position="top-right" autoClose={3000} transition={Slide} theme="dark" />
 
-      <motion.div 
+      <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         className="max-w-2xl w-full bg-slate-900/60 backdrop-blur-xl border-2 border-cyan-500/20 rounded-[2.5rem] p-8 md:p-12 shadow-[0_0_80px_rgba(0,0,0,0.6)] relative z-10"
@@ -76,7 +74,7 @@ export default function SignUpForm() {
              </div>
           </div>
           <div className="w-full bg-slate-800 h-1 rounded-full overflow-hidden">
-             <motion.div 
+             <motion.div
                 animate={{ width: phase === 1 ? '45%' : '100%' }}
                 className="h-full bg-cyan-500 shadow-[0_0_15px_#06b6d4]"
              />
@@ -84,10 +82,17 @@ export default function SignUpForm() {
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
-          <p role="note" className="rounded-xl border border-cyan-400/25 bg-cyan-500/5 px-4 py-3 text-sm leading-5 text-cyan-100">{demoNotice}</p>
+          <p role="note" className="rounded-xl border border-cyan-400/25 bg-cyan-500/5 px-4 py-3 text-sm leading-5 text-cyan-100">Portfolio demo • Use a made-up email and fictional entries only.
+            {health.storage === "Temporary" && " Accounts and data reset when the server sleeps or restarts."}
+            {health.storage === "Persistent" && " Records are saved between visits."}
+            {health.status !== "Online" && <span className="block mt-2 font-bold text-amber-200" role="status">
+              {health.status === "Unavailable" ?
+                <button type="button" className="underline" onClick={checkHealth}>Server unavailable. Retry</button>
+                : "Starting the API. This can take up to three minutes."}
+            </span>}</p>
           <AnimatePresence mode="wait">
             {phase === 1 ? (
-              <motion.div 
+              <motion.div
                 key="phase1"
                 initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }}
                 className="space-y-6"
@@ -95,13 +100,13 @@ export default function SignUpForm() {
                 <SystemInput label="User Alias" icon={<User size={18}/>} placeholder="Enter Name..." register={register("name", { required: "Identity required" })} error={errors.name} />
                 <SystemInput label="Neural Link (Email)" icon={<Mail size={18}/>} type="email" placeholder="hunter@system.com" register={register("email", { required: "Email required" })} error={errors.email} />
                 <div className="relative">
-                    <SystemInput 
-                        label="Security Key (Password)" 
-                        icon={<Lock size={18}/>} 
-                        type={showPassword ? "text" : "password"} 
-                        placeholder="••••••••" 
+                    <SystemInput
+                        label="Security Key (Password)"
+                        icon={<Lock size={18}/>}
+                        type={showPassword ? "text" : "password"}
+                        placeholder="••••••••"
                         register={register("password", { required: "Key required", minLength: { value: 8, message: "Use at least 8 characters" } })}
-                        error={errors.password} 
+                        error={errors.password}
                     />
                     <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-4 bottom-4 text-slate-500 hover:text-cyan-400 transition-colors">
                         {showPassword ? <FiEyeOff size={18} /> : <FiEye size={18} />}
@@ -109,7 +114,7 @@ export default function SignUpForm() {
                 </div>
               </motion.div>
             ) : (
-              <motion.div 
+              <motion.div
                 key="phase2"
                 initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}
                 className="space-y-6"
@@ -119,7 +124,7 @@ export default function SignUpForm() {
                     <SystemInput label="Mass (KG)" icon={<Weight size={18}/>} type="number" placeholder="Kg" register={register("weight", { required: true, valueAsNumber: true })} error={errors.weight} />
                 </div>
                 <SystemInput label="Stature (Inches)" icon={<Ruler size={18}/>} type="number" step="0.1" placeholder="Height in Inches" register={register("height", { required: true, valueAsNumber: true })} error={errors.height} />
-                
+
                 <div className="space-y-3">
                    <label className="text-[10px] font-mono text-cyan-500/60 uppercase tracking-widest block">Biological Gender</label>
                    <div className="flex gap-4">
@@ -140,27 +145,27 @@ export default function SignUpForm() {
           {/* Navigation Buttons */}
           <div className="flex gap-4 pt-6 border-t border-white/5">
             {phase === 2 && (
-              <button 
-                type="button" 
-                onClick={prevPhase} 
+              <button
+                type="button"
+                onClick={prevPhase}
                 className="p-4 bg-slate-800 text-slate-400 rounded-2xl hover:bg-slate-700 transition-all"
               >
                 <ArrowLeft size={20} />
               </button>
             )}
-            
+
             {phase === 1 ? (
-              <button 
-                type="button" 
-                onClick={nextPhase} 
+              <button
+                type="button"
+                onClick={nextPhase}
                 className="flex-1 bg-slate-800 hover:bg-white hover:text-slate-950 text-cyan-400 p-4 rounded-2xl font-black italic uppercase tracking-widest transition-all flex items-center justify-center gap-3 group"
               >
                 Proceed to Biometrics <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
               </button>
             ) : (
-              <button 
-                type="submit" 
-                disabled={isAwakening}
+              <button
+                type="submit"
+                disabled={isAwakening || health.status !== "Online"}
                 className="flex-1 bg-cyan-600 hover:bg-white text-slate-950 p-4 rounded-2xl font-black italic uppercase tracking-widest transition-all shadow-[0_0_30px_rgba(6,182,212,0.4)] flex items-center justify-center gap-3 group disabled:opacity-50"
               >
                 {isAwakening ? (

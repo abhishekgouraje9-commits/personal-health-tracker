@@ -1,6 +1,5 @@
-import { API_BASE } from "../api.js";
+import { api } from "../api.js";
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Terminal, TrendingUp, Droplets, Moon, Brain } from 'lucide-react';
 
@@ -15,24 +14,16 @@ export default function Dashboard() {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const API_URL = `${API_BASE}/user/me`;
-
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const token = localStorage.getItem('token');
-        if (!token) {
-          setLoading(false);
-          return;
-        }
-        const response = await axios.get(API_URL, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+
+        const response = await api.get("/user/me");
         setProfile(response.data);
       } catch (error) {
-        console.error('Failed to fetch profile:', error);
+        console.error('Failed to fetch profile:', error.response?.status);
       } finally {
-        setTimeout(() => setLoading(false), 1200);
+        setLoading(false);
       }
     };
     fetchProfile();
@@ -48,13 +39,13 @@ export default function Dashboard() {
       </div>
 
       {/* 🎛 Noise Texture */}
-      <div className="fixed inset-0 opacity-[0.03] pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/noise.png')]" />
+      <div className="fixed inset-0 opacity-[0.03] pointer-events-none bg-slate-950" />
 
       <main className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-10">
 
         <AnimatePresence mode="wait">
           {loading ? (
-            <motion.div 
+            <motion.div
               key="loading"
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               className="flex flex-col justify-center items-center min-h-[70vh] space-y-6"
@@ -66,7 +57,7 @@ export default function Dashboard() {
               <p className="text-cyan-400 font-black italic tracking-[0.5em] uppercase text-xl">Initializing HUD</p>
             </motion.div>
           ) : (
-            <motion.div 
+            <motion.div
               key="content"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -104,7 +95,7 @@ export default function Dashboard() {
               {/* 💧 WATER */}
               <div className="relative bg-white/5 backdrop-blur-xl border border-white/10 p-8 rounded-[2.5rem] flex flex-col md:flex-row items-center gap-10 hover:-translate-y-1 hover:scale-[1.01] transition-all duration-300">
                 <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-cyan-400/40 to-transparent" />
-                
+
                 <div className="md:w-1/4 space-y-2">
                   <h3 className="text-lg font-black uppercase tracking-[0.3em] text-cyan-400 flex items-center gap-3 drop-shadow-[0_0_8px_rgba(34,211,238,0.6)]">
                     <Droplets size={20} className="animate-pulse" /> Hydration
@@ -151,7 +142,7 @@ export default function Dashboard() {
 
               {/* 🍽 NUTRITION */}
               <div className="relative bg-white/5 backdrop-blur-xl border border-white/10 p-10 rounded-[3rem] flex flex-col lg:flex-row items-center gap-12 hover:-translate-y-1 hover:scale-[1.01] transition-all duration-300">
-                
+
                 <div className="lg:w-1/3 space-y-5">
                   <div className="inline-flex items-center gap-2 px-3 py-1 bg-cyan-500/10 border border-cyan-500/20 rounded-full">
                     <TrendingUp size={12} className="text-cyan-400" />

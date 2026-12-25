@@ -1,9 +1,8 @@
-import { API_BASE } from "../../api.js";
+import { api } from "../../api.js";
 import React, { useState, useEffect } from "react";
 import { Calendar, Search, Moon, Clock, ShieldCheck, Zap, Lock, Edit3, Save, X, MessageSquare } from "lucide-react";
 import { toast, ToastContainer, Slide } from "react-toastify";
 import { motion, AnimatePresence } from "framer-motion";
-import axios from "axios";
 import "react-toastify/dist/ReactToastify.css";
 
 function SleepHistory() {
@@ -12,18 +11,23 @@ function SleepHistory() {
   const [filterDate, setFilterDate] = useState("");
   const [editId, setEditId] = useState(null);
   const [editData, setEditData] = useState({});
+  const handleEditClick = row => {
+    setEditId(row.id);
+    setEditData({ ...row });
+  };
+  const handleCancelEdit = () => {
+    setEditId(null);
+    setEditData({});
+  };
+  const handleChange = (key, value) => setEditData(current => ({ ...current, [key]: value }));
   const [showNotesModal, setShowNotesModal] = useState(false);
   const [modalContent, setModalContent] = useState("");
   const [isEditingNote, setIsEditingNote] = useState(false);
 
-  const token = localStorage.getItem("token");
-
   const fetchAllSleeps = async () => {
     setLoading(true);
     try {
-      const res = await axios.get(`${API_BASE}/sleep`, {
-        headers: { Authorization: "Bearer " + token },
-      });
+      const res = await api.get(`/sleep`);
       setSleeps(res.data);
     } catch {
       toast.error("DATABASE_SYNC_ERROR: RECOVERY LOGS UNREACHABLE");
@@ -36,9 +40,7 @@ function SleepHistory() {
     if (!filterDate) return toast.error("Select Temporal Coordinates (Date)");
     setLoading(true);
     try {
-      const res = await axios.get(`${API_BASE}/sleep/byDate?date=${filterDate}`, {
-        headers: { Authorization: "Bearer " + token },
-      });
+      const res = await api.get(`/sleep/byDate?date=${filterDate}`);
       setSleeps(res.data);
     } catch {
       toast.error("NO RECORD DETECTED AT SELECTED COORDINATES");
@@ -61,10 +63,8 @@ function SleepHistory() {
     const updatedEntry = { ...editData, sleepHours: updatedSleepHours };
 
     try {
-      await axios.put(`${API_BASE}/sleep/${id}`, updatedEntry, {
-        headers: { Authorization: "Bearer " + token },
-      });
-      setSleeps((p) => p.map((s) => (s.id === id ? { ...s, ...updatedEntry } : s)));
+      const { data: saved } = await api.put(`/sleep/${id}`, updatedEntry);
+      setSleeps((p) => p.map((s) => (s.id === id ? saved : s)));
       toast.success("SYSTEM UPDATE: RECOVERY LOG MODIFIED");
       setEditId(null);
     } catch {
@@ -98,7 +98,7 @@ function SleepHistory() {
       <AnimatePresence>
         {showNotesModal && (
           <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-            <motion.div 
+            <motion.div
               initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
               className="bg-slate-900 border-2 border-indigo-500/50 rounded-2xl p-6 w-full max-w-md shadow-[0_0_30px_rgba(99,102,241,0.3)]"
             >
@@ -165,15 +165,15 @@ function SleepHistory() {
             </thead>
             <tbody>
               {sleeps.map((s, idx) => {
-                const editable = new Date(s.sleepDate).toDateString() === new Date().toDateString();
+                const editable = new Date(s.sleepDate + "T00:00:00").toDateString() === new Date().toDateString();
                 const isEditing = editId === s.id;
                 return (
-                  <motion.tr 
+                  <motion.tr
                     initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: idx * 0.05 }}
                     key={s.id} className="bg-slate-900/40 hover:bg-slate-900 transition-all border-l-2 border-indigo-500/30 group"
                   >
                     <td className="px-6 py-4 font-mono text-xs text-slate-400">
-                      {new Date(s.sleepDate).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })}
+                      {new Date(s.sleepDate + "T00:00:00").toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })}
                     </td>
                     <td className="px-6 py-4">
                       {isEditing ? (
@@ -216,7 +216,7 @@ function SleepHistory() {
                             <button onClick={handleCancelEdit} className="text-rose-500 hover:text-rose-400"><X size={18} /></button>
                           </div>
                         ) : (
-                          <button onClick={() => handleEditClick(s)} className="text-indigo-500 opacity-0 group-hover:opacity-100 transition-all hover:text-indigo-400">
+                          <button onClick={() => handleEditClick(s)} className="text-indigo-500 opacity-80 group-hover:opacity-100 transition-all hover:text-indigo-400">
                             <Edit3 size={18} />
                           </button>
                         )

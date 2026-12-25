@@ -1,10 +1,9 @@
-import { API_BASE } from "../../api.js";
+import { api } from "../../api.js";
 import React, { useState, useEffect } from 'react';
 import { Calendar, Search, Trash2, Utensils, Lock, Database, RefreshCw, ChevronRight, Activity } from 'lucide-react';
 import { toast, ToastContainer, Slide } from 'react-toastify';
 import { Loader } from 'rsuite';
 import { motion, AnimatePresence } from 'framer-motion';
-import axios from 'axios';
 import 'react-toastify/dist/ReactToastify.css';
 
 function FoodHistory() {
@@ -12,16 +11,12 @@ function FoodHistory() {
   const [loading, setLoading] = useState(true);
   const [filterDate, setFilterDate] = useState('');
 
-  const token = localStorage.getItem('token');
-
   const fetchAll = async () => {
     setLoading(true);
     try {
-      const res = await axios.get(`${API_BASE}/food-intake`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await api.get(`/food-intake`);
       setFoods(res.data);
-    } catch (error) {
+    } catch {
       toast.error('DATABASE_SYNC_ERROR: UNABLE TO RETRIEVE NUTRITION LOGS');
     } finally {
       setLoading(false);
@@ -32,12 +27,10 @@ function FoodHistory() {
     if (!filterDate) return toast.error('Temporal filter: Select a date');
     setLoading(true);
     try {
-      const res = await axios.get(`${API_BASE}/food-intake/byDate?date=${filterDate}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await api.get(`/food-intake/by-date?date=${filterDate}`);
       setFoods(res.data);
     } catch {
-      toast.error('RECORD_NOT_FOUND: COORDINATES EMPTY');
+      toast.error('Could not load meals. Please retry.');
     } finally {
       setLoading(false);
     }
@@ -46,9 +39,7 @@ function FoodHistory() {
   const handleDelete = async (id) => {
     if (!window.confirm('PURGE RECORD: Are you sure?')) return;
     try {
-      await axios.delete(`${API_BASE}/food-intake/${id}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      await api.delete(`/food-intake/${id}`);
       setFoods((prev) => prev.filter((f) => f.id !== id));
       toast.success('RECORD PURGED');
     } catch {
@@ -57,11 +48,11 @@ function FoodHistory() {
   };
 
   const formatDate = (date) => {
-    const d = new Date(date);
+    const d = new Date(date + "T00:00:00");
     return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
   };
 
-  const isToday = (date) => new Date(date).toDateString() === new Date().toDateString();
+  const isToday = (date) => new Date(date + "T00:00:00").toDateString() === new Date().toDateString();
 
   useEffect(() => { fetchAll(); }, []);
 
@@ -70,7 +61,7 @@ function FoodHistory() {
        FIX 2: Removed explicit z-index so the Sidebar's z-[100] is always on top.
     */
     <div className="min-h-screen bg-slate-950 p-4 md:p-6 lg:p-10 pt-32 relative">
-      
+
       {/* Background System Glows */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
         <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-cyan-500/10 blur-[120px] rounded-full" />
@@ -79,7 +70,7 @@ function FoodHistory() {
 
       <div className="max-w-7xl mx-auto bg-slate-900/40 backdrop-blur-md border border-cyan-500/20 p-6 md:p-8 rounded-[2rem] shadow-[0_0_50px_rgba(0,0,0,0.5)] relative overflow-hidden">
         <ToastContainer position="top-right" autoClose={3000} transition={Slide} theme="dark" />
-        
+
         {/* HUD Watermark */}
         <div className="absolute -top-10 -right-10 opacity-[0.02] pointer-events-none rotate-12">
           <Activity size={400} className="text-cyan-500" />
@@ -142,11 +133,11 @@ function FoodHistory() {
                     foods.map((f, idx) => {
                       const editable = isToday(f.intakeDate);
                       return (
-                        <motion.tr 
-                          initial={{ opacity: 0, y: 15 }} 
-                          animate={{ opacity: 1, y: 0 }} 
+                        <motion.tr
+                          initial={{ opacity: 0, y: 15 }}
+                          animate={{ opacity: 1, y: 0 }}
                           transition={{ delay: idx * 0.04 }}
-                          key={f.id} 
+                          key={f.id}
                           className="bg-slate-900/60 hover:bg-cyan-500/5 transition-all border-l-4 border-transparent hover:border-cyan-500 group"
                         >
                           <td className="px-6 py-6 font-mono text-xs text-slate-400 group-hover:text-cyan-400 transition-colors">
@@ -186,9 +177,9 @@ function FoodHistory() {
                           <td className="px-6 py-6 text-right">
                             {editable ? (
                               <div className="flex justify-end gap-5">
-                                <motion.button 
+                                <motion.button
                                   whileHover={{ scale: 1.2, color: '#ef4444' }}
-                                  onClick={() => handleDelete(f.id)} 
+                                  onClick={() => handleDelete(f.id)}
                                   className="text-slate-600 transition-colors"
                                 >
                                   <Trash2 size={20} />

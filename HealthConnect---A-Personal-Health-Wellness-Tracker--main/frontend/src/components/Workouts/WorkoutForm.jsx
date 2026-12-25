@@ -1,19 +1,18 @@
-import { API_BASE } from "../../api.js";
+import { api, localDate } from "../../api.js";
 import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
-import { 
-  CalendarIcon, Dumbbell, Clock, Flame, 
-  Footprints, ShieldAlert, Zap, Award, Swords 
+import {
+  CalendarIcon, Dumbbell, Clock, Flame,
+  Footprints, ShieldAlert, Zap, Award, Swords
 } from 'lucide-react';
 import { toast, ToastContainer, Slide } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
-import axios from 'axios';
 import 'react-toastify/dist/ReactToastify.css';
 
 function WorkoutForm() {
-  const { register, handleSubmit, reset, watch, formState: { errors } } = useForm({
+  const { register, handleSubmit, reset, watch } = useForm({
     defaultValues: {
-      activityDate: new Date().toISOString().slice(0, 10),
+      activityDate: localDate(),
       difficulty: 'C-Rank'
     }
   });
@@ -26,22 +25,19 @@ function WorkoutForm() {
     const duration = parseInt(watchedFields[0]) || 0;
     const calories = parseInt(watchedFields[1]) || 0;
     const steps = parseInt(watchedFields[2]) || 0;
-    
+
     const calculatedExp = Math.round((duration * 2) + (calories * 0.5) + (steps * 0.01));
     setExpPreview(calculatedExp);
   }, [watchedFields]);
 
   const onSubmit = async (data) => {
     try {
-      const token = localStorage.getItem('token');
-      await axios.post(`${API_BASE}/activity`, data, {
-        headers: { 'Authorization': `Bearer ${token}` },
-      });
+      await api.post(`/activity`, data);
 
       toast.success('QUEST COMPLETED: EXP GAINED!');
       reset();
     } catch (error) {
-      console.error('Error adding activity:', error);
+      console.error('Error adding activity:', error.response?.status);
       toast.error('QUEST FAILED: SYSTEM ERROR');
     }
   };
@@ -49,7 +45,7 @@ function WorkoutForm() {
   return (
     <div className="w-full max-w-6xl mt-10 mx-auto bg-slate-950 border-2 border-cyan-500/20 rounded-3xl p-8 shadow-[0_0_50px_rgba(6,182,212,0.1)] overflow-hidden relative">
       <ToastContainer position="top-right" autoClose={3000} transition={Slide} theme="dark" />
-      
+
       {/* System HUD Header */}
       <div className="flex justify-between items-center mb-10 border-b border-cyan-500/20 pb-6">
         <div className="flex items-center gap-4">
@@ -70,7 +66,7 @@ function WorkoutForm() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 relative z-10">
-        
+
         {/* Left Column: Briefing & Rewards */}
         <div className="lg:col-span-5 space-y-6">
           <div className="bg-slate-900/50 border border-cyan-500/20 p-6 rounded-2xl relative overflow-hidden group">
@@ -114,7 +110,7 @@ function WorkoutForm() {
 
         {/* Right Column: Input Terminal */}
         <form onSubmit={handleSubmit(onSubmit)} className="lg:col-span-7 space-y-5 bg-slate-900/30 p-8 rounded-3xl border border-white/5 backdrop-blur-sm">
-          
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Date */}
             <div className="space-y-2">
@@ -133,7 +129,7 @@ function WorkoutForm() {
                 <label className="text-[10px] font-mono text-cyan-500/70 uppercase tracking-widest flex items-center gap-2">
                     <Award size={14} /> Quest Rank
                 </label>
-                <select 
+                <select
                     {...register("difficulty")}
                     className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-cyan-500 outline-none transition-all font-mono text-sm appearance-none"
                 >

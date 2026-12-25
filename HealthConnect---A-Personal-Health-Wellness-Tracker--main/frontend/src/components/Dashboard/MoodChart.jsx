@@ -1,5 +1,5 @@
-import { API_BASE } from "../../api.js";
-import React, { useEffect, useState } from 'react';
+import { api } from "../../api.js";
+import React, { useEffect, useState, useCallback } from 'react';
 import { Line } from 'react-chartjs-2';
 import {
   Chart as ChartJS,
@@ -13,7 +13,6 @@ import {
   Filler // Added for the glowing area effect
 } from 'chart.js';
 import moment from 'moment';
-import axios from 'axios';
 import { Activity, Calendar } from 'lucide-react';
 import Loader from '../Loader';
 
@@ -38,16 +37,14 @@ function MoodChart({ width = '', marginTop = '', marginLR = '' }) {
   const [chartData, setChartData] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const fetchMoodData = async () => {
+  const fetchMoodData = useCallback(async () => {
     const year = new Date().getFullYear();
     const monthNumber = monthMap[selectedMonth];
     const queryMonth = `${year}-${monthNumber}`;
 
     setLoading(true);
     try {
-      const res = await axios.get(`${API_BASE}/analytics/mood?month=${queryMonth}`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
-      });
+      const res = await api.get(`/analytics/mood?month=${queryMonth}`);
 
       const responseData = res.data;
       const daysInMonth = moment(queryMonth, 'YYYY-MM').daysInMonth();
@@ -84,15 +81,15 @@ function MoodChart({ width = '', marginTop = '', marginLR = '' }) {
         ]
       });
     } catch (err) {
-      console.error('Error fetching mood data:', err);
+      console.error('Error fetching mood data:', err.response?.status);
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedMonth]);
 
   useEffect(() => {
     fetchMoodData();
-  }, [selectedMonth]);
+  }, [fetchMoodData]);
 
   return (
     <div className={`relative bg-slate-950 border border-cyan-500/30 p-6 rounded-2xl shadow-[0_0_30px_rgba(6,182,212,0.1)] overflow-hidden ${width} ${marginTop} ${marginLR}`}>
@@ -183,11 +180,11 @@ function MoodChart({ width = '', marginTop = '', marginLR = '' }) {
           </div>
         )}
       </div>
-      
+
       {/* Bottom Status Bar */}
       <div className="mt-6 flex justify-between items-center text-[9px] font-mono text-cyan-500/40 uppercase tracking-[0.2em]">
          <span>System Stability: Optimal</span>
-         <span>User_ID: {localStorage.getItem('user_id') || 'Current session'}</span>
+         <span>Current session</span>
       </div>
     </div>
   );

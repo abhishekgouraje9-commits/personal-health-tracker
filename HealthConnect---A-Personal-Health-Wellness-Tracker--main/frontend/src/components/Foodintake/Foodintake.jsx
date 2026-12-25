@@ -1,38 +1,20 @@
-import { API_BASE } from "../../api.js";
+import { api, localDate } from "../../api.js";
 import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { CalendarIcon, StickyNote, Plus, Trash2, Utensils, Zap, ShieldCheck, RefreshCcw, Info, Activity } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import axios from 'axios';
 import { toast, ToastContainer, Slide } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
-const FOOD_MAP = {
-  Poha: { cal: 180, protein: 4, carbs: 30, fats: 6 },
-  Upma: { cal: 200, protein: 5, carbs: 32, fats: 7 },
-  Eggs: { cal: 150, protein: 12, carbs: 1, fats: 10 },
-  Milk: { cal: 120, protein: 6, carbs: 12, fats: 5 },
-  Rice: { cal: 130, protein: 2.5, carbs: 28, fats: 0.3 },
-  Dal: { cal: 180, protein: 9, carbs: 30, fats: 2 },
-  Paneer: { cal: 260, protein: 18, carbs: 6, fats: 20 },
-  Salad: { cal: 80, protein: 2, carbs: 10, fats: 1 }
-};
-
-const FOOD_ALIAS = {
-  "Vegetable Poha": "Poha", "Masala Oats": "Upma", "Idli with Sambar": "Rice",
-  "Egg Bhurji": "Eggs", "Boiled Eggs": "Eggs", "Milk": "Milk",
-  "Dal (Moong/Tur)": "Dal", "Mixed Vegetable Sabzi": "Salad", "Brown Rice": "Rice",
-  "Whole Wheat Roti": "Rice", "Paneer Curry": "Paneer", "Rajma": "Dal",
-  "Chole": "Dal", "Curd/Raita": "Milk", "Light Dal": "Dal",
-  "Grilled Paneer": "Paneer", "Vegetable Soup": "Salad", "Moong Dal Khichdi": "Rice",
-  "Roasted Makhana": "Salad", "Boiled Chana": "Dal", "Apple": "Salad",
-  "Guava": "Salad", "Orange": "Salad", "Buttermilk (Chaas)": "Milk",
-  "Handful Almonds": "Paneer", "Papaya": "Salad"
-};
-
 function FoodIntakeForm() {
   const { register, handleSubmit, reset } = useForm();
-  const [hasSubmitted, setHasSubmitted] = useState(false);
+  const [saved, setSaved] = useState(null);
+  const hasSubmitted = Boolean(saved);
+  const [catalog, setCatalog] = useState([]);
+  useEffect(() => {
+    api.get("/food-intake/catalog").then(({ data }) => setCatalog(data))
+      .catch(() => toast.error("Could not load the food list. Refresh to retry."));
+  }, []);
   const [liveStats, setLiveStats] = useState({ cal: 0, protein: 0, carbs: 0, fats: 0 });
 
   const [meals, setMeals] = useState({
@@ -47,7 +29,7 @@ function FoodIntakeForm() {
     let total = { cal: 0, protein: 0, carbs: 0, fats: 0 };
     Object.values(meals).flat().forEach(item => {
       if (item.food) {
-        const base = FOOD_MAP[FOOD_ALIAS[item.food] || item.food];
+        const base = catalog.find(entry => entry.label === item.food);
         if (base) {
           total.cal += base.cal * item.qty;
           total.protein += base.protein * item.qty;
@@ -57,7 +39,7 @@ function FoodIntakeForm() {
       }
     });
     setLiveStats(total);
-  }, [meals]);
+  }, [meals, catalog]);
 
   const addItem = (meal) => setMeals(prev => ({ ...prev, [meal]: [...prev[meal], { food: "", qty: 1 }] }));
   const removeItem = (meal, index) => setMeals(prev => ({ ...prev, [meal]: prev[meal].filter((_, i) => i !== index) }));
@@ -69,32 +51,22 @@ function FoodIntakeForm() {
 
   const onSubmit = async (data) => {
     try {
-      const token = localStorage.getItem('token');
-      const payload = {
-        intakeDate: data.intakeDate || new Date().toISOString().slice(0, 10),
-        breakfastFoods: meals.breakfast.map(m => m.food).filter(Boolean),
-        breakfastQty: meals.breakfast.map(m => m.qty),
-        lunchFoods: meals.lunch.map(m => m.food).filter(Boolean),
-        lunchQty: meals.lunch.map(m => m.qty),
-        dinnerFoods: meals.dinner.map(m => m.food).filter(Boolean),
-        dinnerQty: meals.dinner.map(m => m.qty),
-        snacksFoods: meals.snacks.map(m => m.food).filter(Boolean),
-        snacksQty: meals.snacks.map(m => m.qty),
-        notes: data.notes || ''
-      };
-
-      await axios.post(`${API_BASE}/food-intake`, payload, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-
-      setHasSubmitted(true);
+      const payload = { intakeDate: data.intakeDate || localDate(), notes: data.notes || "" };
+      for (const [meal, rows] of Object.entries(meals)) {
+        const entries = rows.filter(row => row.food);
+        payload[meal+"Foods"] = entries.map(row => row.food);
+        payload[meal+"Qty"] = entries.map(row => row.qty);
+      }
+      if (!liveStats.cal) return toast.error("Select at least one food.");
+      const result = await api.post("/food-intake", payload);
+      setSaved(result.data);
       toast.success("SYSTEM: NUTRITIONAL BUFFS APPLIED");
-    } catch (error) {
+    } catch {
       toast.error("SYSTEM_ERROR: SYNC FAILED");
     }
   };
 
-  const renderMeal = (mealName, label, options) => (
+  const renderMeal = (mealName, label) => (
     <div className="mb-6 bg-slate-900/50 p-4 rounded-2xl border border-white/5">
       <div className="flex justify-between items-center mb-3">
         <h4 className="text-xs font-black tracking-[0.2em] text-cyan-500 uppercase flex items-center gap-2">
@@ -113,11 +85,11 @@ function FoodIntakeForm() {
             className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:border-cyan-500 outline-none text-xs font-mono"
           >
             <option value="">Select Item</option>
-            {options.map(f => <option key={f} value={f}>{f}</option>)}
+            {catalog.filter(item => item.meal === mealName).map(item => item.label).map(f => <option key={f} value={f}>{f}</option>)}
           </select>
           <input
             type="number"
-            value={item.qty}
+            min="1" max="100" step="1" value={item.qty}
             onChange={(e) => handleChange(mealName, index, "qty", e.target.value)}
             className="w-16 bg-slate-950 border border-slate-800 rounded-xl px-2 py-2 text-center text-white focus:border-cyan-500 outline-none text-xs font-mono"
           />
@@ -148,12 +120,12 @@ function FoodIntakeForm() {
         </div>
         <div className="text-right">
             <div className="text-[10px] font-mono text-slate-500 uppercase">Projected Reward</div>
-            <div className="text-3xl font-black text-cyan-400 italic">+{liveStats.protein > 50 ? 100 : 40} EXP</div>
+            <div className="text-3xl font-black text-cyan-400 italic">+{liveStats.protein > 60 ? 100 : 40} EXP</div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 relative z-10">
-        
+
         {/* LEFT COLUMN: LIVE SCANNER HUD */}
         <div className="lg:col-span-4">
           <AnimatePresence mode="wait">
@@ -165,18 +137,18 @@ function FoodIntakeForm() {
                   <h3 className="text-lg font-bold text-cyan-400 mb-6 flex items-center gap-2 font-mono uppercase italic">
                     <Activity size={20} className="animate-pulse" /> Live Scanner
                   </h3>
-                  
+
                   <div className="space-y-6">
                     <StatBox label="Energy Intake" value={`${liveStats.cal} Kcal`} color="text-amber-400" />
                     <StatBox label="Muscle Integrity" value={`${liveStats.protein}g Protein`} color="text-emerald-400" />
                     <StatBox label="Glycogen Levels" value={`${liveStats.carbs}g Carbs`} color="text-sky-400" />
-                    <StatBox label="System Padding" value={`${liveStats.fats}g Fats`} color="text-rose-400" />
+                    <StatBox label="System Padding" value={`${Number(liveStats.fats.toFixed(2))}g Fats`} color="text-rose-400" />
                   </div>
                 </div>
 
                 <div className="mt-8 p-4 bg-slate-900 rounded-xl border border-white/5">
                    <p className="text-[10px] font-mono text-slate-500 uppercase leading-relaxed">
-                     "System: Consume high protein items to increase the Growth Potential multiplier."
+                     Choose food and quantity to preview your sample totals.
                    </p>
                 </div>
               </motion.div>
@@ -188,10 +160,10 @@ function FoodIntakeForm() {
                   <h3 className="text-3xl font-black italic text-emerald-400 uppercase mb-4 flex items-center gap-2">
                     <ShieldCheck size={32} /> Sync Success
                   </h3>
-                  <p className="text-slate-400 text-sm font-mono mb-8 italic">"All nutrients mapped to your DNA. Physical limits expanding..."</p>
-                  
+                  <p className="text-slate-400 text-sm font-mono mb-8 italic">Saved to food history for {saved.intakeDate}.</p>
+
                   <div className="space-y-4">
-                      {["Nutrient Absorption: 100%", "Fatigue Reset: ACTIVE", "Strength Modifier: +2.1%", "Metabolic Rate: STEADY"].map((txt, i) => (
+                      {[saved.totalCalories+" kcal", saved.totalProtein+" g protein", saved.totalCarbs+" g carbs", Number(saved.totalFats.toFixed(2))+" g fats"].map((txt, i) => (
                           <div key={i} className="flex items-center gap-3 text-xs font-bold text-emerald-500/80 uppercase tracking-tighter">
                               <Zap size={14} className="fill-emerald-500" /> {txt}
                           </div>
@@ -199,7 +171,7 @@ function FoodIntakeForm() {
                   </div>
                 </div>
 
-                <button onClick={() => { setHasSubmitted(false); reset(); setMeals({ breakfast: [{ food: "", qty: 1 }], lunch: [{ food: "", qty: 1 }], dinner: [{ food: "", qty: 1 }], snacks: [{ food: "", qty: 1 }] }); }}
+                <button onClick={() => { setSaved(null); reset(); setMeals({ breakfast: [{ food: "", qty: 1 }], lunch: [{ food: "", qty: 1 }], dinner: [{ food: "", qty: 1 }], snacks: [{ food: "", qty: 1 }] }); }}
                   className="mt-8 w-full py-4 rounded-xl font-black italic uppercase tracking-widest bg-slate-900 text-white border border-white/10 hover:border-emerald-500 transition-all">
                   <RefreshCcw className="inline mr-2" size={16} /> New Meal Sync
                 </button>
@@ -215,15 +187,16 @@ function FoodIntakeForm() {
                 <label className="text-[10px] font-mono text-cyan-500/70 uppercase tracking-widest flex items-center gap-2">
                     <CalendarIcon size={14} /> Log Date
                 </label>
-                <input type="date" {...register("intakeDate")} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-cyan-500 outline-none text-sm font-mono" defaultValue={new Date().toISOString().slice(0, 10)} />
+                <input type="date" {...register("intakeDate")} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:border-cyan-500 outline-none text-sm font-mono" defaultValue={localDate()} />
              </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {renderMeal("breakfast", "Morning Recovery", ["Vegetable Poha","Masala Oats","Idli with Sambar","Egg Bhurji","Milk","Boiled Eggs"])}
-            {renderMeal("lunch", "Mid-Day Fortification", ["Dal (Moong/Tur)","Mixed Vegetable Sabzi","Brown Rice","Paneer Curry","Rajma"])}
-            {renderMeal("dinner", "Evening Maintenance", ["Light Dal","Grilled Paneer","Vegetable Soup","Moong Dal Khichdi"])}
-            {renderMeal("snacks", "Sub-Consumables", ["Apple","Orange","Roasted Makhana","Boiled Chana","Papaya"])}
+            <p className="text-xs text-slate-300">Nutrition values are illustrative per sample portion. Use for demos only.</p>
+                  {renderMeal("breakfast", "Morning Recovery")}
+            {renderMeal("lunch", "Mid-Day Fortification")}
+            {renderMeal("dinner", "Evening Maintenance")}
+            {renderMeal("snacks", "Sub-Consumables")}
           </div>
 
           <div className="space-y-2 pt-4">
@@ -235,8 +208,8 @@ function FoodIntakeForm() {
           </div>
 
           <div className="flex justify-end gap-4 pt-6 border-t border-white/5">
-            <button type="submit" className="group relative px-12 py-4 bg-cyan-600 text-white rounded-xl font-black italic uppercase tracking-widest shadow-[0_0_20px_rgba(6,182,212,0.4)] hover:bg-white hover:text-cyan-600 transition-all active:scale-95 overflow-hidden">
-              <span className="relative z-10 flex items-center gap-2">Initiate Sync <Zap size={18} /></span>
+            <button disabled={hasSubmitted} type="submit" className="disabled:opacity-40 group relative px-12 py-4 bg-cyan-600 text-white rounded-xl font-black italic uppercase tracking-widest shadow-[0_0_20px_rgba(6,182,212,0.4)] hover:bg-white hover:text-cyan-600 transition-all active:scale-95 overflow-hidden">
+              <span className="relative z-10 flex items-center gap-2">{hasSubmitted ? "Saved" : "Save meal"} <Zap size={18} /></span>
               <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
             </button>
           </div>

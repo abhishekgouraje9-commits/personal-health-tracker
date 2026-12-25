@@ -1,9 +1,8 @@
-import { API_BASE } from "../../api.js";
+import { api, localDate } from "../../api.js";
 import React, { useState, useEffect } from 'react';
 import { Calendar, Search, Trash2, Edit3, Save, X, Database, Lock, Zap } from 'lucide-react';
 import { toast, ToastContainer, Slide } from 'react-toastify';
 import { motion, AnimatePresence } from 'framer-motion';
-import axios from 'axios';
 import 'react-toastify/dist/ReactToastify.css';
 
 function WorkoutHistory() {
@@ -16,10 +15,7 @@ function WorkoutHistory() {
   const fetchAllActivities = async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem('token');
-      const res = await axios.get(`${API_BASE}/activity`, {
-        headers: { 'Authorization': 'Bearer ' + token }
-      });
+      const res = await api.get(`/activity`);
       setWorkouts(res.data);
     } catch {
       toast.error('DATABASE_SYNC_ERROR: UNABLE TO RETRIEVE LOGS');
@@ -32,10 +28,7 @@ function WorkoutHistory() {
     if (!filterDate) return toast.error('Temporal filter: Select a date');
     setLoading(true);
     try {
-      const token = localStorage.getItem('token');
-      const res = await axios.get(`${API_BASE}/activity/byDate?date=${filterDate}`, {
-        headers: { 'Authorization': 'Bearer ' + token }
-      });
+      const res = await api.get(`/activity/byDate?date=${filterDate}`);
       setWorkouts(res.data);
     } catch {
       toast.error('RECORD_NOT_FOUND: DATE OUTSIDE OF GROWTH PARAMETERS');
@@ -46,10 +39,7 @@ function WorkoutHistory() {
 
   const handleDelete = async (id) => {
     try {
-      const token = localStorage.getItem('token');
-      await axios.delete(`${API_BASE}/activity/${id}`, {
-        headers: { 'Authorization': 'Bearer ' + token }
-      });
+      await api.delete(`/activity/${id}`);
       setWorkouts((prev) => prev.filter((w) => w.id !== id));
       toast.success('RECORD DELETED FROM ARCHIVE');
     } catch {
@@ -59,10 +49,7 @@ function WorkoutHistory() {
 
   const handleSave = async (id) => {
     try {
-      const token = localStorage.getItem('token');
-      await axios.put(`${API_BASE}/activity/${id}`, editData, {
-        headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }
-      });
+      await api.put(`/activity/${id}`, editData);
       toast.success('SYSTEM UPDATE: RECORD OVERWRITTEN');
       setWorkouts((prev) => prev.map((w) => (w.id === id ? { ...w, ...editData } : w)));
       setEditId(null);
@@ -72,14 +59,14 @@ function WorkoutHistory() {
   };
 
   const formatDate = (isoDate) => {
-    return new Date(isoDate).toLocaleDateString('en-US', {
+    return new Date(isoDate + "T00:00:00").toLocaleDateString('en-US', {
       year: 'numeric', month: 'short', day: '2-digit'
     });
   };
 
   const isToday = (isoDate) => {
-    const today = new Date().toISOString().split('T')[0];
-    const target = new Date(isoDate).toISOString().split('T')[0];
+    const today = localDate();
+    const target = isoDate.slice(0, 10);
     return today === target;
   };
 
@@ -88,7 +75,7 @@ function WorkoutHistory() {
   return (
     <div className="bg-slate-950 border-2 border-cyan-500/20 p-8 mt-8 rounded-3xl shadow-[0_0_50px_rgba(6,182,212,0.1)] relative overflow-hidden">
       <ToastContainer position="top-right" autoClose={3000} transition={Slide} theme="dark" />
-      
+
       {/* HUD Background Watermark */}
       <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
         <Database size={200} className="text-cyan-500" />
