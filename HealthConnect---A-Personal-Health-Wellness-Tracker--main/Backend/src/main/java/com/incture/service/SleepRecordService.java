@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Service
+@org.springframework.transaction.annotation.Transactional
 public class SleepRecordService {
 
     private final SleepRecordRepository repository;
@@ -61,7 +62,7 @@ public class SleepRecordService {
                 .orElseThrow(() -> new RuntimeException("Record not found"));
 
         if (!record.getUser().getId().equals(user.getId())) {
-            throw new RuntimeException("SYSTEM ERROR: Unauthorized access to encrypted logs.");
+            throw new org.springframework.security.access.AccessDeniedException("Access denied");
         }
 
         record.setSleepDate(request.getSleepDate());
@@ -81,7 +82,7 @@ public class SleepRecordService {
                 .orElseThrow(() -> new RuntimeException("Record not found"));
 
         if (!record.getUser().getId().equals(user.getId())) {
-            throw new RuntimeException("Unauthorized");
+            throw new org.springframework.security.access.AccessDeniedException("Access denied");
         }
 
         repository.delete(record);

@@ -18,27 +18,35 @@ public class DailyFoodIntake {
 
     // ✅ MULTIPLE FOODS PER MEAL
     @ElementCollection
+    @OrderColumn(name = "item_order")
     private List<String> breakfastFoods;
 
     @ElementCollection
+    @OrderColumn(name = "item_order")
     private List<Integer> breakfastQty;
 
     @ElementCollection
+    @OrderColumn(name = "item_order")
     private List<String> lunchFoods;
 
     @ElementCollection
+    @OrderColumn(name = "item_order")
     private List<Integer> lunchQty;
 
     @ElementCollection
+    @OrderColumn(name = "item_order")
     private List<String> dinnerFoods;
 
     @ElementCollection
+    @OrderColumn(name = "item_order")
     private List<Integer> dinnerQty;
 
     @ElementCollection
+    @OrderColumn(name = "item_order")
     private List<String> snacksFoods;
 
     @ElementCollection
+    @OrderColumn(name = "item_order")
     private List<Integer> snacksQty;
 
     // 🔥 Totals

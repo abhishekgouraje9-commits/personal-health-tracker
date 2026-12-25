@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Service
+@org.springframework.transaction.annotation.Transactional
 public class MoodEntryService {
 
     private final MoodEntryRepository repository;
@@ -54,7 +55,7 @@ public class MoodEntryService {
                 .orElseThrow(() -> new RuntimeException("RECORD_NOT_FOUND: Mood log missing."));
 
         if (!entry.getUser().getId().equals(user.getId())) {
-            throw new RuntimeException("SYSTEM_ERROR: Unauthorized access to mental logs.");
+            throw new org.springframework.security.access.AccessDeniedException("Access denied");
         }
 
         entry.setEntryDate(request.getEntryDate());
@@ -68,7 +69,7 @@ public class MoodEntryService {
                 .orElseThrow(() -> new RuntimeException("RECORD_NOT_FOUND"));
 
         if (!entry.getUser().getId().equals(user.getId())) {
-            throw new RuntimeException("ACCESS_DENIED: Critical system logs cannot be purged by external entities.");
+            throw new org.springframework.security.access.AccessDeniedException("Access denied");
         }
 
         repository.delete(entry);

@@ -1,12 +1,19 @@
 package com.incture.dto;
 
+import jakarta.validation.constraints.*;
+
 import java.time.LocalDate;
 
 public class DailyActivityRequest {
+    @PositiveOrZero @Max(10000000)
     private int stepsTaken;
+    @PositiveOrZero @Max(10000000)
     private int caloriesBurned;
+    @NotBlank @Size(max=100)
     private String workoutType;
+    @Min(1) @Max(1440)
     private int durationMinutes;
+    @NotNull
     private LocalDate activityDate;
 
     // Getters, Setters

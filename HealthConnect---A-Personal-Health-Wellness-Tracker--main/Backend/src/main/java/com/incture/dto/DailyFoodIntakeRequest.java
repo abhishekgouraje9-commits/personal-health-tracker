@@ -1,28 +1,40 @@
 package com.incture.dto;
 
+import jakarta.validation.constraints.*;
+
 import java.time.LocalDate;
 import java.util.List;
 
 public class DailyFoodIntakeRequest {
 
+    @NotNull
     private LocalDate intakeDate;
 
     // 🍳 Breakfast
+    @Size(max=30)
     private List<String> breakfastFoods;
+    @Size(max=30)
     private List<Integer> breakfastQty;
 
     // 🍛 Lunch
+    @Size(max=30)
     private List<String> lunchFoods;
+    @Size(max=30)
     private List<Integer> lunchQty;
 
     // 🌙 Dinner
+    @Size(max=30)
     private List<String> dinnerFoods;
+    @Size(max=30)
     private List<Integer> dinnerQty;
 
     // 🍎 Snacks
+    @Size(max=30)
     private List<String> snacksFoods;
+    @Size(max=30)
     private List<Integer> snacksQty;
 
+    @Size(max=255)
     private String notes;
 
     // ================= Getters & Setters =================

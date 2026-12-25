@@ -1,4 +1,7 @@
 spring:
+  flyway:
+    clean-disabled: true
+    enabled: true
   datasource:
     url: ${SPRING_DATASOURCE_URL}
     username: ${SPRING_DATASOURCE_USERNAME}

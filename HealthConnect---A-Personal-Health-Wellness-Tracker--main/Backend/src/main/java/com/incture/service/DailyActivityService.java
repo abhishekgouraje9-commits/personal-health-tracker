@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Service
+@org.springframework.transaction.annotation.Transactional
 public class DailyActivityService {
 
     private final DailyActivityRepository activityRepository;
@@ -51,7 +52,7 @@ public class DailyActivityService {
                 .orElseThrow(() -> new RuntimeException("Activity not found with id: " + id));
 
         if (!activity.getUser().getId().equals(user.getId())) {
-            throw new RuntimeException("You are not authorized to update this activity.");
+            throw new org.springframework.security.access.AccessDeniedException("Access denied");
         }
 
         activity.setStepsTaken(Integer.valueOf(request.getStepsTaken()));
@@ -68,7 +69,7 @@ public class DailyActivityService {
                 .orElseThrow(() -> new RuntimeException("Activity not found with id: " + id));
 
         if (!activity.getUser().getId().equals(user.getId())) {
-            throw new RuntimeException("You are not authorized to delete this activity.");
+            throw new org.springframework.security.access.AccessDeniedException("Access denied");
         }
 
         activityRepository.delete(activity);

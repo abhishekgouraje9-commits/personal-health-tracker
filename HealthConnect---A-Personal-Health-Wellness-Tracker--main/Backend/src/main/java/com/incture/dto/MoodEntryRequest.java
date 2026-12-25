@@ -1,10 +1,15 @@
 package com.incture.dto;
 
+import jakarta.validation.constraints.*;
+
 import java.time.LocalDate;
 
 public class MoodEntryRequest {
+    @NotNull
     private LocalDate entryDate;
+    @Min(1) @Max(5)
     private int moodRating;
+    @Size(max=255)
     private String notes;
 
     public LocalDate getEntryDate() { return entryDate; }

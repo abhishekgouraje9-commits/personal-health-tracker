@@ -1,63 +1,67 @@
 package com.incture.security;
+
 import com.incture.service.CustomUserDetailsService;
 import com.incture.util.JwtUtil;
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.ServletException;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
+import io.jsonwebtoken.JwtException;
+import jakarta.servlet.*;
+import jakarta.servlet.http.*;
+import java.io.IOException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
-
-import java.io.IOException;
-import io.jsonwebtoken.JwtException;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.web.util.WebUtils;
 
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
-
+    public static final String COOKIE = "__Host-pht";
     private final JwtUtil jwtUtil;
-    private final CustomUserDetailsService userDetailsService;
+    private final CustomUserDetailsService users;
 
-    public JwtAuthFilter(JwtUtil jwtUtil, CustomUserDetailsService userDetailsService) {
+    public JwtAuthFilter(JwtUtil jwtUtil, CustomUserDetailsService users) {
         this.jwtUtil = jwtUtil;
-        this.userDetailsService = userDetailsService;
+        this.users = users;
     }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
-                                    FilterChain filterChain) throws ServletException, IOException {
-        final String authHeader = request.getHeader("Authorization");
+    protected boolean shouldNotFilter(HttpServletRequest req) {
+        return switch (req.getRequestURI()) {
+            case "/auth/login", "/auth/register", "/healthz" -> true;
+            default -> "OPTIONS".equals(req.getMethod());
+        };
+    }
 
-        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            filterChain.doFilter(request, response);
-            return;
-        }
-
-        try {
-            final String jwt = authHeader.substring(7);
-            final String userEmail = jwtUtil.extractUsername(jwt);
-
-            if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                UserDetails userDetails = userDetailsService.loadUserByUsername(userEmail);
-
-                if (jwtUtil.isTokenValid(jwt, userDetails)) {
-                    UsernamePasswordAuthenticationToken authToken =
-                            new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
-                    authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-
-                    SecurityContextHolder.getContext().setAuthentication(authToken);
-                }
+    @Override
+    protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
+            throws ServletException, IOException {
+        String header = req.getHeader("Authorization");
+        Cookie cookie = WebUtils.getCookie(req, COOKIE);
+        String token = null;
+        if (header != null && header.startsWith("Bearer ")) {
+            token = header.substring(7);
+        } else if (cookie != null) {
+            // Browser requests must go through our same-origin client. Cross-site forms
+            // cannot add this header and cross-origin scripts must pass the CORS allowlist.
+            if (!"web".equals(req.getHeader("X-PHT-Client"))) {
+                res.setStatus(403);
+                return;
             }
-
-        } catch (JwtException | IllegalArgumentException | UsernameNotFoundException invalidToken) {
-            SecurityContextHolder.clearContext();
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            return;
+            token = cookie.getValue();
         }
-        filterChain.doFilter(request, response);
+        if (token != null) {
+            try {
+                var claims = jwtUtil.validate(token);
+                var user = users.loadUserByUsername(claims.getSubject());
+                var authentication = new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
+                req.setAttribute("sessionId", claims.getId());
+                SecurityContextHolder.getContext().setAuthentication(authentication);
+            } catch (JwtException | IllegalArgumentException | UsernameNotFoundException invalid) {
+                SecurityContextHolder.clearContext();
+                res.setStatus(401);
+                return;
+            }
+        }
+        chain.doFilter(req, res);
     }
 }

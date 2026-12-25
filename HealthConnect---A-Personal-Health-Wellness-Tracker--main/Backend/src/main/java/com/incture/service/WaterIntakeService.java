@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Service
+@org.springframework.transaction.annotation.Transactional
 public class WaterIntakeService {
 
     private final WaterIntakeRepository repository;
@@ -53,7 +54,7 @@ public class WaterIntakeService {
                 .orElseThrow(() -> new RuntimeException("RECORD_NOT_FOUND: Water intake log missing."));
 
         if (!intake.getUser().getId().equals(user.getId())) {
-            throw new RuntimeException("SYSTEM_ERROR: Unauthorized access to vital fluid logs.");
+            throw new org.springframework.security.access.AccessDeniedException("Access denied");
         }
 
         intake.setIntakeDate(request.getIntakeDate());
@@ -67,7 +68,7 @@ public class WaterIntakeService {
                 .orElseThrow(() -> new RuntimeException("RECORD_NOT_FOUND"));
 
         if (!intake.getUser().getId().equals(user.getId())) {
-            throw new RuntimeException("ACCESS_DENIED");
+            throw new org.springframework.security.access.AccessDeniedException("Access denied");
         }
 
         repository.delete(intake);

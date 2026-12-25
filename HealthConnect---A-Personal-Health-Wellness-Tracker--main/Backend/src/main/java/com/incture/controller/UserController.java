@@ -1,9 +1,9 @@
 package com.incture.controller;
 
-import com.incture.dto.RegisterRequest;
+import com.incture.dto.ProfileUpdate;
 import com.incture.entity.User;
 import com.incture.repository.UserRepository;
-import com.incture.util.JwtUtil;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -11,33 +11,27 @@ import org.springframework.web.bind.annotation.*;
 public class UserController {
 
     private final UserRepository userRepository;
-    private final JwtUtil jwtUtil;
 
-    public UserController(UserRepository userRepository, JwtUtil jwtUtil) {
+    public UserController(UserRepository userRepository) {
         this.userRepository = userRepository;
-        this.jwtUtil = jwtUtil;
     }
 
     @GetMapping("/me")
-    public User getCurrentUser(@RequestHeader("Authorization") String token) {
-        String jwt = token.startsWith("Bearer ") ? token.substring(7) : token;
-        String email = jwtUtil.extractUsername(jwt);
+    public User getCurrentUser(@AuthenticationPrincipal(expression = "username") String email) {
         return userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found with email: " + email));
     }
 
     @PutMapping("/me")
-    public String updateCurrentUser(@RequestHeader("Authorization") String token,
-                                    @RequestBody RegisterRequest updated) {
-        String jwt = token.startsWith("Bearer ") ? token.substring(7) : token;
-        String email = jwtUtil.extractUsername(jwt);
+    public String updateCurrentUser(@AuthenticationPrincipal(expression = "username") String email,
+                                    @jakarta.validation.Valid @RequestBody ProfileUpdate updated) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found with email: " + email));
 
-        user.setName(updated.getName());
-        user.setAge(updated.getAge());
-        user.setHeight(updated.getHeight());
-        user.setWeight(updated.getWeight());
+        user.setName(updated.name());
+        user.setAge(updated.age());
+        user.setHeight(updated.height());
+        user.setWeight(updated.weight());
 
         userRepository.save(user);
         return "User updated successfully!";

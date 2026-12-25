@@ -1,75 +1,57 @@
 package com.incture.util;
 
+import com.incture.entity.LoginSession;
+import com.incture.repository.SessionRepository;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.stereotype.Component;
-
-import java.security.Key;
 import java.nio.charset.StandardCharsets;
-import org.springframework.beans.factory.annotation.Value;
+import java.security.Key;
 import java.util.Date;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.function.Function;
+import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 @Component
 public class JwtUtil {
+    public static final int LIFETIME_SECONDS = 3600;
+    private final SessionRepository sessions;
+    private final Key key;
+    private final JwtParser parser;
 
-    private final Key signingKey;
-
-    // A restart invalidates demo sessions. Persistent deployments can supply a
-    // stable 32+ byte random secret in the hosting provider's secret store.
-    public JwtUtil(@Value("${JWT_SECRET:}") String secret) {
-        signingKey = secret.isBlank()
-                ? Keys.secretKeyFor(SignatureAlgorithm.HS256)
+    public JwtUtil(@Value("${JWT_SECRET:}") String secret, Environment environment, SessionRepository sessions) {
+        if (secret.isBlank() && !environment.matchesProfiles("demo")) {
+            throw new IllegalStateException("Configure JWT_SECRET for persistent storage");
+        }
+        this.sessions = sessions;
+        key = secret.isBlank() ? Keys.secretKeyFor(SignatureAlgorithm.HS256)
                 : Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        parser = Jwts.parserBuilder().setSigningKey(key).requireIssuer("pht").build();
     }
 
-    private final long EXPIRATION_TIME = 1000 * 60 * 60 * 10;
-
-    private Key getSignKey() {
-        return signingKey;
+    @Transactional
+    public String issue(String email) {
+        long now = System.currentTimeMillis();
+        long expiry = now + 1000L * LIFETIME_SECONDS;
+        String id = UUID.randomUUID().toString();
+        sessions.prune(now);
+        sessions.save(new LoginSession(id, email, expiry));
+        return Jwts.builder().setIssuer("pht").setId(id).setSubject(email)
+            .setIssuedAt(new Date(now)).setExpiration(new Date(expiry))
+            .signWith(key, SignatureAlgorithm.HS256).compact();
     }
 
-    public String extractUsername(String token) {
-        return extractClaim(token, Claims::getSubject);
+    public Claims validate(String jwt) {
+        Claims claims = parser.parseClaimsJws(jwt).getBody();
+        if (claims.getId() == null || claims.getSubject() == null ||
+            !sessions.existsByIdAndEmail(claims.getId(), claims.getSubject())) {
+            throw new JwtException("Session ended");
+        }
+        return claims;
     }
 
-    public Date extractExpiration(String token) {
-        return extractClaim(token, Claims::getExpiration);
-    }
-
-    public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
-        final Claims claims = extractAllClaims(token);
-        return claimsResolver.apply(claims);
-    }
-
-    private Claims extractAllClaims(String token) {
-        return Jwts.parserBuilder()
-                .setSigningKey(getSignKey())
-                .build()
-                .parseClaimsJws(token)
-                .getBody();
-    }
-
-    private boolean isTokenExpired(String token) {
-        return extractExpiration(token).before(new Date());
-    }
-
-    public boolean isTokenValid(String token, UserDetails userDetails) {
-        final String username = extractUsername(token);
-        return (username.equals(userDetails.getUsername()) && !isTokenExpired(token));
-    }
-
-    public String generateToken(UserDetails userDetails) {
-        Map<String, Object> claims = new HashMap<>();
-        return Jwts.builder()
-                .setClaims(claims)
-                .setSubject(userDetails.getUsername())
-                .setIssuedAt(new Date(System.currentTimeMillis()))
-                .setExpiration(new Date(System.currentTimeMillis() + EXPIRATION_TIME))
-                .signWith(getSignKey(), SignatureAlgorithm.HS256)
-                .compact();
+    public void revoke(String id) {
+        sessions.deleteById(id);
     }
 }

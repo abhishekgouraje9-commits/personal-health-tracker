@@ -5,7 +5,7 @@ import com.incture.entity.SleepRecord;
 import com.incture.entity.User;
 import com.incture.repository.UserRepository;
 import com.incture.service.SleepRecordService;
-import com.incture.util.JwtUtil;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -17,61 +17,57 @@ public class SleepRecordController {
 
     private final SleepRecordService service;
     private final UserRepository userRepository;
-    private final JwtUtil jwtUtil;
 
-    public SleepRecordController(SleepRecordService service, UserRepository userRepository, JwtUtil jwtUtil) {
+    public SleepRecordController(SleepRecordService service, UserRepository userRepository) {
         this.service = service;
         this.userRepository = userRepository;
-        this.jwtUtil = jwtUtil;
     }
 
-    private User getCurrentUser(String token) {
-        String jwt = token.startsWith("Bearer ") ? token.substring(7) : token;
-        String email = jwtUtil.extractUsername(jwt);
+    private User getCurrentUser(String email) {
         return userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
     }
 
     @PostMapping
-    public SleepRecord create(@RequestHeader("Authorization") String token, @RequestBody SleepRecordRequest request) {
-        User user = getCurrentUser(token);
+    public SleepRecord create(@AuthenticationPrincipal(expression = "username") String email, @jakarta.validation.Valid @RequestBody SleepRecordRequest request) {
+        User user = getCurrentUser(email);
         return service.create(user, request);
     }
 
     @GetMapping
-    public List<SleepRecord> getAll(@RequestHeader("Authorization") String token) {
-        User user = getCurrentUser(token);
+    public List<SleepRecord> getAll(@AuthenticationPrincipal(expression = "username") String email) {
+        User user = getCurrentUser(email);
         return service.getAll(user);
     }
 
     @GetMapping("/byDate")
-    public List<SleepRecord> getByDate(@RequestHeader("Authorization") String token, @RequestParam String date) {
-        User user = getCurrentUser(token);
+    public List<SleepRecord> getByDate(@AuthenticationPrincipal(expression = "username") String email, @RequestParam String date) {
+        User user = getCurrentUser(email);
         LocalDate localDate = LocalDate.parse(date);
         return service.getByDate(user, localDate);
     }
 
     @GetMapping("/{id}")
-    public SleepRecord getById(@RequestHeader("Authorization") String token, @PathVariable Long id) {
-        User user = getCurrentUser(token);
+    public SleepRecord getById(@AuthenticationPrincipal(expression = "username") String email, @PathVariable Long id) {
+        User user = getCurrentUser(email);
         SleepRecord record = service.getById(id)
                 .orElseThrow(() -> new RuntimeException("Not found"));
 
         if (!record.getUser().getId().equals(user.getId())) {
-            throw new RuntimeException("Unauthorized");
+            throw new org.springframework.security.access.AccessDeniedException("Access denied");
         }
         return record;
     }
 
     @PutMapping("/{id}")
-    public SleepRecord update(@RequestHeader("Authorization") String token, @PathVariable Long id, @RequestBody SleepRecordRequest request) {
-        User user = getCurrentUser(token);
+    public SleepRecord update(@AuthenticationPrincipal(expression = "username") String email, @PathVariable Long id, @jakarta.validation.Valid @RequestBody SleepRecordRequest request) {
+        User user = getCurrentUser(email);
         return service.update(id, user, request);
     }
 
     @DeleteMapping("/{id}")
-    public String delete(@RequestHeader("Authorization") String token, @PathVariable Long id) {
-        User user = getCurrentUser(token);
+    public String delete(@AuthenticationPrincipal(expression = "username") String email, @PathVariable Long id) {
+        User user = getCurrentUser(email);
         service.delete(id, user);
         return "Sleep record deleted successfully";
     }

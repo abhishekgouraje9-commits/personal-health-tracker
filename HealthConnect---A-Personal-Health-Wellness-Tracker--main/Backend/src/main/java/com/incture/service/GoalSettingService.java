@@ -37,7 +37,7 @@ public class GoalSettingService {
         GoalSetting goal = repo.findById(id)
                 .orElseThrow(() -> new RuntimeException("Goal not found"));
         if (!goal.getUser().getId().equals(user.getId()))
-            throw new RuntimeException("Unauthorized");
+            throw new org.springframework.security.access.AccessDeniedException("Access denied");
         repo.delete(goal);
     }
 }

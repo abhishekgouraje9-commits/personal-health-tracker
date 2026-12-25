@@ -1,14 +1,21 @@
 package com.incture.dto;
 
+import jakarta.validation.constraints.*;
+
 import java.time.LocalDate;
 import java.time.LocalTime;
 
 public class SleepRecordRequest {
 
+    @NotNull
     private LocalDate sleepDate;
+    @NotNull
     private LocalTime sleepStartTime;
+    @NotNull
     private LocalTime sleepEndTime;
+    @Min(1) @Max(5)
     private int qualityRating;
+    @Size(max=255)
     private String notes;
 
     // Getters and setters

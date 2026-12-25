@@ -5,7 +5,7 @@ import com.incture.entity.DailyFoodIntake;
 import com.incture.entity.User;
 import com.incture.repository.UserRepository;
 import com.incture.service.DailyFoodIntakeService;
-import com.incture.util.JwtUtil;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -19,32 +19,32 @@ public class DailyFoodIntakeController {
 
     private final DailyFoodIntakeService foodService;
     private final UserRepository userRepository;
-    private final JwtUtil jwtUtil;
 
     public DailyFoodIntakeController(DailyFoodIntakeService foodService,
-                                     UserRepository userRepository,
-                                     JwtUtil jwtUtil) {
+                                     UserRepository userRepository) {
         this.foodService = foodService;
         this.userRepository = userRepository;
-        this.jwtUtil = jwtUtil;
     }
 
     // 🔐 Extract user from JWT
-    private User getCurrentUser(String token) {
-        String jwt = token.startsWith("Bearer ") ? token.substring(7) : token;
-        String email = jwtUtil.extractUsername(jwt);
+    private User getCurrentUser(String email) {
 
         return userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found with email: " + email));
     }
 
+    @GetMapping("/catalog")
+    public List<DailyFoodIntakeService.Portion> catalog() {
+        return DailyFoodIntakeService.CATALOG;
+    }
+
     // ================= CREATE =================
     @PostMapping
     public ResponseEntity<DailyFoodIntake> createFoodIntake(
-            @RequestHeader("Authorization") String token,
-            @RequestBody DailyFoodIntakeRequest request) {
+            @AuthenticationPrincipal(expression = "username") String email,
+            @jakarta.validation.Valid @RequestBody DailyFoodIntakeRequest request) {
 
-        User user = getCurrentUser(token);
+        User user = getCurrentUser(email);
         DailyFoodIntake saved = foodService.createFoodIntake(user, request);
 
         return ResponseEntity.ok(saved);
@@ -53,19 +53,19 @@ public class DailyFoodIntakeController {
     // ================= GET ALL =================
     @GetMapping
     public ResponseEntity<List<DailyFoodIntake>> getFoodIntakes(
-            @RequestHeader("Authorization") String token) {
+            @AuthenticationPrincipal(expression = "username") String email) {
 
-        User user = getCurrentUser(token);
+        User user = getCurrentUser(email);
         return ResponseEntity.ok(foodService.getFoodRecords(user));
     }
 
     // ================= GET BY DATE =================
-    @GetMapping("/by-date")
+    @GetMapping({"/by-date", "/byDate"})
     public ResponseEntity<List<DailyFoodIntake>> getFoodIntakesByDate(
-            @RequestHeader("Authorization") String token,
+            @AuthenticationPrincipal(expression = "username") String email,
             @RequestParam("date") String dateString) {
 
-        User user = getCurrentUser(token);
+        User user = getCurrentUser(email);
         LocalDate date = LocalDate.parse(dateString);
 
         return ResponseEntity.ok(foodService.getFoodByDate(user, date));
@@ -74,10 +74,10 @@ public class DailyFoodIntakeController {
  // ================= GET BY ID =================
     @GetMapping("/{id}")
     public ResponseEntity<DailyFoodIntake> getFoodIntakeById(
-            @RequestHeader("Authorization") String token,
+            @AuthenticationPrincipal(expression = "username") String email,
             @PathVariable Long id) {
 
-        User user = getCurrentUser(token);
+        User user = getCurrentUser(email);
 
         // ✅ FIX: Call getFoodById instead of getFoodRecords
         DailyFoodIntake record = foodService.getFoodById(id)
@@ -85,7 +85,7 @@ public class DailyFoodIntakeController {
 
         // 🔐 Security check
         if (!record.getUser().getId().equals(user.getId())) {
-            throw new RuntimeException("SYSTEM_ERROR: Unauthorized access to vital nutrition logs.");
+            throw new org.springframework.security.access.AccessDeniedException("Access denied");
         }
 
         return ResponseEntity.ok(record);
@@ -94,11 +94,11 @@ public class DailyFoodIntakeController {
     // ================= UPDATE =================
     @PutMapping("/{id}")
     public ResponseEntity<DailyFoodIntake> updateFoodIntake(
-            @RequestHeader("Authorization") String token,
+            @AuthenticationPrincipal(expression = "username") String email,
             @PathVariable Long id,
-            @RequestBody DailyFoodIntakeRequest request) {
+            @jakarta.validation.Valid @RequestBody DailyFoodIntakeRequest request) {
 
-        User user = getCurrentUser(token);
+        User user = getCurrentUser(email);
         DailyFoodIntake updated = foodService.updateFood(id, user, request);
 
         return ResponseEntity.ok(updated);
@@ -107,10 +107,10 @@ public class DailyFoodIntakeController {
     // ================= DELETE =================
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteFoodIntake(
-            @RequestHeader("Authorization") String token,
+            @AuthenticationPrincipal(expression = "username") String email,
             @PathVariable Long id) {
 
-        User user = getCurrentUser(token);
+        User user = getCurrentUser(email);
         foodService.deleteFood(id, user);
 
         return ResponseEntity.ok("Food intake deleted successfully!");

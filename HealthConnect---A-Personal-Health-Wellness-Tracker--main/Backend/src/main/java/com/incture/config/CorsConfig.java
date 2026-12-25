@@ -21,7 +21,7 @@ public class CorsConfig {
         }
         cors.setAllowedOrigins(allow);
         cors.setAllowedMethods(List.of("GET","POST","PUT","DELETE","OPTIONS"));
-        cors.setAllowedHeaders(List.of("Authorization","Content-Type","Accept"));
+        cors.setAllowedHeaders(List.of("Authorization","Content-Type","Accept","X-PHT-Client"));
         cors.setMaxAge(1800L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", cors);

@@ -5,7 +5,7 @@ import com.incture.entity.MoodEntry;
 import com.incture.entity.User;
 import com.incture.repository.UserRepository;
 import com.incture.service.MoodEntryService;
-import com.incture.util.JwtUtil;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -17,65 +17,61 @@ public class MoodEntryController {
 
     private final MoodEntryService moodEntryService;
     private final UserRepository userRepository;
-    private final JwtUtil jwtUtil;
 
-    public MoodEntryController(MoodEntryService moodEntryService, UserRepository userRepository, JwtUtil jwtUtil) {
+    public MoodEntryController(MoodEntryService moodEntryService, UserRepository userRepository) {
         this.moodEntryService = moodEntryService;
         this.userRepository = userRepository;
-        this.jwtUtil = jwtUtil;
     }
 
-    private User getCurrentUser(String token) {
-        String jwt = token.startsWith("Bearer ") ? token.substring(7) : token;
-        String email = jwtUtil.extractUsername(jwt);
+    private User getCurrentUser(String email) {
         return userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
     }
 
     @PostMapping
-    public MoodEntry addMoodEntry(@RequestHeader("Authorization") String token,
-                                   @RequestBody MoodEntryRequest request) {
-        User user = getCurrentUser(token);
+    public MoodEntry addMoodEntry(@AuthenticationPrincipal(expression = "username") String email,
+                                   @jakarta.validation.Valid @RequestBody MoodEntryRequest request) {
+        User user = getCurrentUser(email);
         return moodEntryService.addMoodEntry(user, request);
     }
 
     @GetMapping
-    public List<MoodEntry> getAllMoodEntries(@RequestHeader("Authorization") String token) {
-        User user = getCurrentUser(token);
+    public List<MoodEntry> getAllMoodEntries(@AuthenticationPrincipal(expression = "username") String email) {
+        User user = getCurrentUser(email);
         return moodEntryService.getAllMoodEntries(user);
     }
 
     @GetMapping("/byDate")
-    public List<MoodEntry> getMoodEntriesByDate(@RequestHeader("Authorization") String token,
+    public List<MoodEntry> getMoodEntriesByDate(@AuthenticationPrincipal(expression = "username") String email,
                                                  @RequestParam("date") String date) {
-        User user = getCurrentUser(token);
+        User user = getCurrentUser(email);
         LocalDate localDate = LocalDate.parse(date);
         return moodEntryService.getMoodEntriesByDate(user, localDate);
     }
 
     @GetMapping("/{id}")
-    public MoodEntry getMoodEntryById(@RequestHeader("Authorization") String token, @PathVariable Long id) {
-        User user = getCurrentUser(token);
+    public MoodEntry getMoodEntryById(@AuthenticationPrincipal(expression = "username") String email, @PathVariable Long id) {
+        User user = getCurrentUser(email);
         MoodEntry entry = moodEntryService.getMoodEntryById(id)
                 .orElseThrow(() -> new RuntimeException("Mood Entry not found"));
 
         if (!entry.getUser().getId().equals(user.getId())) {
-            throw new RuntimeException("Unauthorized");
+            throw new org.springframework.security.access.AccessDeniedException("Access denied");
         }
         return entry;
     }
 
     @PutMapping("/{id}")
-    public MoodEntry updateMoodEntry(@RequestHeader("Authorization") String token,
+    public MoodEntry updateMoodEntry(@AuthenticationPrincipal(expression = "username") String email,
                                      @PathVariable Long id,
-                                     @RequestBody MoodEntryRequest request) {
-        User user = getCurrentUser(token);
+                                     @jakarta.validation.Valid @RequestBody MoodEntryRequest request) {
+        User user = getCurrentUser(email);
         return moodEntryService.updateMoodEntry(id, user, request);
     }
 
     @DeleteMapping("/{id}")
-    public String deleteMoodEntry(@RequestHeader("Authorization") String token, @PathVariable Long id) {
-        User user = getCurrentUser(token);
+    public String deleteMoodEntry(@AuthenticationPrincipal(expression = "username") String email, @PathVariable Long id) {
+        User user = getCurrentUser(email);
         moodEntryService.deleteMoodEntry(id, user);
         return "Mood Entry deleted successfully";
     }

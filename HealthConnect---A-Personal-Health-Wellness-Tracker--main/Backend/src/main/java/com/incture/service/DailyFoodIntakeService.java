@@ -11,6 +11,7 @@ import java.time.LocalDate;
 import java.util.*;
 
 @Service
+@org.springframework.transaction.annotation.Transactional
 public class DailyFoodIntakeService {
 
     private final DailyFoodIntakeRepository foodRepository;
@@ -21,21 +22,32 @@ public class DailyFoodIntakeService {
         this.userRepository = userRepository;
     }
 
-    private static final Map<String, double[]> nutritionMap = new HashMap<>();
+    // Illustrative portions for the portfolio. The picker and the saved record
+    // use the same catalog. These numbers are not clinical measurements.
+    public record Portion(String meal, String label, int cal, double protein, double carbs, double fats) {}
+    public static final List<Portion> CATALOG = List.of(
+        new Portion("breakfast", "Vegetable Poha", 180, 4, 30, 6),
+        new Portion("breakfast", "Masala Oats", 200, 5, 32, 7),
+        new Portion("breakfast", "Idli with Sambar", 180, 6, 33, 3),
+        new Portion("breakfast", "Egg Bhurji", 160, 12, 3, 11),
+        new Portion("breakfast", "Milk", 120, 6, 12, 5),
+        new Portion("breakfast", "Boiled Eggs", 150, 12, 1, 10),
+        new Portion("lunch", "Dal (Moong/Tur)", 180, 9, 30, 2),
+        new Portion("lunch", "Mixed Vegetable Sabzi", 140, 4, 17, 6),
+        new Portion("lunch", "Brown Rice", 130, 2.5, 28, 1),
+        new Portion("lunch", "Paneer Curry", 260, 18, 6, 18),
+        new Portion("lunch", "Rajma", 200, 11, 30, 4),
+        new Portion("dinner", "Light Dal", 140, 8, 22, 2),
+        new Portion("dinner", "Grilled Paneer", 260, 18, 6, 18),
+        new Portion("dinner", "Vegetable Soup", 80, 2, 10, 3),
+        new Portion("dinner", "Moong Dal Khichdi", 220, 8, 38, 4),
+        new Portion("snacks", "Apple", 95, 0.5, 25, 0.3),
+        new Portion("snacks", "Orange", 60, 1, 15, 0.2),
+        new Portion("snacks", "Roasted Makhana", 110, 3, 19, 2),
+        new Portion("snacks", "Boiled Chana", 160, 9, 27, 3),
+        new Portion("snacks", "Papaya", 55, 1, 14, 0.2)
+    );
 
-    static {
-        // Keys are lowercase to make searching easier
-        nutritionMap.put("poha", new double[]{180, 4, 30, 6});
-        nutritionMap.put("rice", new double[]{130, 2.5, 28, 0.3});
-        nutritionMap.put("dal", new double[]{180, 9, 30, 2});
-        nutritionMap.put("paneer", new double[]{260, 18, 6, 20});
-        nutritionMap.put("milk", new double[]{120, 6, 12, 5});
-        nutritionMap.put("eggs", new double[]{150, 12, 1, 10});
-        nutritionMap.put("roti", new double[]{100, 3, 20, 1});
-        nutritionMap.put("salad", new double[]{80, 2, 10, 1});
-    }
-
-    // ✅ FIX: Added missing method required by Controller
     public Optional<DailyFoodIntake> getFoodById(Long id) {
         return foodRepository.findById(id);
     }
@@ -75,6 +87,7 @@ public class DailyFoodIntakeService {
             totalFats += meal[3];
         }
 
+        if (totalCalories == 0) throw new IllegalArgumentException("Choose a meal");
         record.setTotalCalories(totalCalories);
         record.setTotalProtein(totalProtein);
         record.setTotalCarbs(totalCarbs);
@@ -82,7 +95,7 @@ public class DailyFoodIntakeService {
 
         int gainedExp = (totalProtein > 60) ? 100 : 40;
         record.setXpEarned(gainedExp);
-        updateSystemUserLevel(user, gainedExp);
+        if (record.getId() == null) updateSystemUserLevel(user, gainedExp);
     }
 
     private void updateSystemUserLevel(User user, int gainedExp) {
@@ -106,7 +119,7 @@ public class DailyFoodIntakeService {
 
         // 2. Security Check: Ensure Hunter owns the log
         if (!record.getUser().getId().equals(user.getId())) {
-            throw new RuntimeException("ACCESS_DENIED: Unauthorized manipulation of nutrition logs.");
+            throw new org.springframework.security.access.AccessDeniedException("Access denied");
         }
 
         // 3. Update basic fields
@@ -131,20 +144,19 @@ public class DailyFoodIntakeService {
 
     private double[] processList(List<String> foods, List<Integer> qtys) {
         double calories = 0, protein = 0, carbs = 0, fats = 0;
-        if (foods == null || qtys == null) return new double[]{0, 0, 0, 0};
-
+        if (foods == null && qtys == null) return new double[4];
+        if (foods == null || qtys == null || foods.size() != qtys.size())
+            throw new IllegalArgumentException("A quantity is required for each food");
         for (int i = 0; i < foods.size(); i++) {
-            // ✅ FIX: Convert input to lowercase to match the map keys
-            String food = foods.get(i).toLowerCase().trim();
-            int qty = qtys.get(i);
-
-            if (nutritionMap.containsKey(food)) {
-                double[] val = nutritionMap.get(food);
-                calories += val[0] * qty;
-                protein += val[1] * qty;
-                carbs += val[2] * qty;
-                fats += val[3] * qty;
-            }
+            String name = foods.get(i);
+            Integer qty = qtys.get(i);
+            if (qty == null || qty < 1 || qty > 100) throw new IllegalArgumentException("Invalid quantity");
+            Portion portion = CATALOG.stream().filter(p -> p.label().equals(name)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Unknown food"));
+            calories += portion.cal() * qty;
+            protein += portion.protein() * qty;
+            carbs += portion.carbs() * qty;
+            fats += portion.fats() * qty;
         }
         return new double[]{calories, protein, carbs, fats};
     }
@@ -160,7 +172,7 @@ public class DailyFoodIntakeService {
     public void deleteFood(Long id, User user) {
         DailyFoodIntake record = foodRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Record not found"));
-        if (!record.getUser().getId().equals(user.getId())) throw new RuntimeException("ACCESS_DENIED");
+        if (!record.getUser().getId().equals(user.getId())) throw new org.springframework.security.access.AccessDeniedException("Access denied");
         foodRepository.delete(record);
     }
 }

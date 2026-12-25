@@ -1,14 +1,23 @@
 package com.incture.dto;
 
+import jakarta.validation.constraints.*;
+
 import java.time.LocalDate;
 
 public class DailyProgressRequest {
+    @NotNull
     private LocalDate date;
+    @PositiveOrZero @Max(10000000)
     private int caloriesBurned;
+    @Positive @Max(10000000)
     private int outOfCaloriesBurned;
+    @PositiveOrZero @Max(10000000)
     private int stepsTaken;
+    @Positive @Max(10000000)
     private int targetSteps;
+    @PositiveOrZero @Max(10000000)
     private int spendWorkoutTime;
+    @Positive @Max(10000000)
     private int outOfWorkoutTime;
 
     public LocalDate getDate() {

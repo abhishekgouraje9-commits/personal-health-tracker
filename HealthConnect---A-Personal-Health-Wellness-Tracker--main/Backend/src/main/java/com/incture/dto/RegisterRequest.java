@@ -1,15 +1,24 @@
 package com.incture.dto;
 
+import jakarta.validation.constraints.*;
+
 public class RegisterRequest {
 
+    @NotBlank @Size(max=100)
     private String name;
+    @NotBlank @Email @Size(max=254)
     private String email;
+    @NotBlank @Size(min=8,max=72)
     private String password;
+    @Min(1) @Max(125)
     private int age;
+    @Positive @Max(120)
     private double height;
+    @Positive @Max(1000)
     private double weight;
 
     // ✅ Added gender
+    @NotBlank @Size(max=32)
     private String gender;
 
     public RegisterRequest() {}

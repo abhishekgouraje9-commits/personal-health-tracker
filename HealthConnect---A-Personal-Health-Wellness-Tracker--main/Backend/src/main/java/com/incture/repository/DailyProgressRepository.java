@@ -11,4 +11,5 @@ import java.util.Optional;
 public interface DailyProgressRepository extends JpaRepository<DailyProgress, Long> {
     Optional<DailyProgress> findByUserAndDate(User user, LocalDate date);
     List<DailyProgress> findByUserAndDateBetween(User user, LocalDate start, LocalDate end);
+    List<DailyProgress> findByUser(User user);
 }

@@ -25,7 +25,7 @@ public class DailyProgressController {
     @PostMapping
     public String saveProgress(
             @AuthenticationPrincipal UserDetails user,
-            @RequestBody DailyProgressRequest request) {
+            @jakarta.validation.Valid @RequestBody DailyProgressRequest request) {
         service.saveOrUpdateProgress(user.getUsername(), request);
         return "Progress saved successfully.";
     }
@@ -48,13 +48,14 @@ public class DailyProgressController {
     @GetMapping(params = "type")
     public ResponseEntity<?> getProgressByType(
             @AuthenticationPrincipal UserDetails user,
-            @RequestParam String type) {
+            @RequestParam String type, @RequestParam(required = false) LocalDate today) {
 
         String email = user.getUsername();
 
+        if (today == null) today = LocalDate.now();
         if ("daily".equalsIgnoreCase(type)) {
             try {
-                DailyProgress daily = service.getProgressForDate(email, LocalDate.now());
+                DailyProgress daily = service.getProgressForDate(email, today);
                 return ResponseEntity.ok(Map.of("daily", daily));
             } catch (RuntimeException e) {
                 return ResponseEntity.ok(Map.of("message", "No daily progress found for today."));
@@ -62,11 +63,11 @@ public class DailyProgressController {
         }
 
         if ("weekly".equalsIgnoreCase(type)) {
-            WeeklyProgressResponse weekly = service.getWeeklyProgressSummary(email, LocalDate.now().minusDays(6), LocalDate.now());
+            WeeklyProgressResponse weekly = service.getWeeklyProgressSummary(email, today.minusDays(6), today);
 
             DailyProgress daily = null;
             try {
-                daily = service.getProgressForDate(email, LocalDate.now());
+                daily = service.getProgressForDate(email, today);
             } catch (RuntimeException e) {
                 // Daily progress not found; skip it
             }

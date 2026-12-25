@@ -1,101 +1,83 @@
 package com.incture.controller;
 
-import com.incture.dto.AuthResponse;
-import com.incture.dto.LoginRequest;
-import com.incture.dto.RegisterRequest;
+import com.incture.dto.*;
 import com.incture.entity.User;
 import com.incture.repository.UserRepository;
-import com.incture.service.CustomUserDetailsService;
+import com.incture.security.JwtAuthFilter;
+import com.incture.security.LoginLimits;
 import com.incture.util.JwtUtil;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.userdetails.UserDetails;
+import jakarta.validation.Valid;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+import java.util.Map;
+import org.springframework.http.*;
+import org.springframework.security.authentication.*;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.HashMap;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/auth")
 public class AuthController {
+    private final UserRepository users;
+    private final AuthenticationManager authentication;
+    private final JwtUtil jwt;
+    private final PasswordEncoder passwords;
+    private final LoginLimits limits;
 
-    private final UserRepository userRepository;
-    private final AuthenticationManager authManager;
-    private final JwtUtil jwtUtil;
-    private final PasswordEncoder passwordEncoder;
-    private final CustomUserDetailsService userDetailsService;
+    public AuthController(UserRepository users, AuthenticationManager authentication, JwtUtil jwt,
+                          PasswordEncoder passwords, LoginLimits limits) {
+        this.users = users;
+        this.authentication = authentication;
+        this.jwt = jwt;
+        this.passwords = passwords;
+        this.limits = limits;
+    }
 
-    public AuthController(UserRepository userRepository,
-                          AuthenticationManager authManager,
-                          JwtUtil jwtUtil,
-                          PasswordEncoder passwordEncoder,
-                          CustomUserDetailsService userDetailsService) {
-        this.userRepository = userRepository;
-        this.authManager = authManager;
-        this.jwtUtil = jwtUtil;
-        this.passwordEncoder = passwordEncoder;
-        this.userDetailsService = userDetailsService;
+    private ResponseEntity<?> limited() {
+        return ResponseEntity.status(429).header("Retry-After", "60")
+            .body(Map.of("message", "Too many requests. Try again in a minute."));
+    }
+
+    private String sessionCookie(String token, int seconds) {
+        return ResponseCookie.from(JwtAuthFilter.COOKIE, token).httpOnly(true).secure(true)
+            .sameSite("Strict").path("/").maxAge(seconds).build().toString();
     }
 
     @PostMapping("/register")
-    public ResponseEntity<Map<String, String>> register(@RequestBody RegisterRequest request) {
-
-        if (userRepository.findByEmail(request.getEmail()).isPresent()) {
-            Map<String, String> response = new HashMap<>();
-            response.put("message", "Email already registered.");
-            return ResponseEntity.badRequest().body(response);
-        }
-
-        User user = new User(
-                request.getName(),
-                request.getEmail(),
-                passwordEncoder.encode(request.getPassword()),
-                request.getAge(),
-                request.getHeight(),
-                request.getWeight(),
-                request.getGender()   // ✅ Added gender here
-        );
-
-        userRepository.save(user);
-
-        Map<String, String> response = new HashMap<>();
-        response.put("message", "User registered successfully!");
-        return ResponseEntity.ok(response);
+    public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest data) {
+        String email = data.getEmail().toLowerCase(Locale.ROOT);
+        if (!limits.allow(email)) return limited();
+        if (data.getPassword().getBytes(StandardCharsets.UTF_8).length > 72)
+            return ResponseEntity.badRequest().body(Map.of("message","Password must fit within 72 bytes."));
+        if (users.findByEmail(email).isPresent())
+            return ResponseEntity.status(409).body(Map.of("message","Email already registered."));
+        users.save(new User(data.getName().trim(), email, passwords.encode(data.getPassword()),
+            data.getAge(), data.getHeight(), data.getWeight(), data.getGender()));
+        return ResponseEntity.ok(Map.of("message","User registered successfully."));
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody LoginRequest request) {
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest data,
+            @RequestHeader(value="X-PHT-Client", required=false) String client) {
+        String email = data.getEmail().toLowerCase(Locale.ROOT);
+        if (!limits.allow(email)) return limited();
         try {
-            // Try authentication (Spring Security will check username/password)
-            authManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(
-                            request.getEmail(), request.getPassword()
-                    )
-            );
-        } catch (BadCredentialsException e) {
-            // Wrong password or email
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of("message", "Invalid email or password"));
-        } catch (Exception e) {
-            // Other errors
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Map.of("message", "An error occurred"));
+            authentication.authenticate(new UsernamePasswordAuthenticationToken(email, data.getPassword()));
+        } catch (AuthenticationException failure) {
+            return ResponseEntity.status(401).body(Map.of("message","Invalid email or password."));
         }
-
-        // If authentication successful, generate token
-        UserDetails userDetails = userDetailsService.loadUserByUsername(request.getEmail());
-        String token = jwtUtil.generateToken(userDetails);
-
+        String token = jwt.issue(email);
+        if ("web".equals(client)) {
+            return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, sessionCookie(token, JwtUtil.LIFETIME_SECONDS))
+                    .body(Map.of("authenticated", true));
+        }
         return ResponseEntity.ok(new AuthResponse(token));
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<String> logout() {
-        // No backend logout logic for JWT
-        return ResponseEntity.ok("Logged out successfully");
+    public ResponseEntity<Void> logout(@RequestAttribute String sessionId) {
+        jwt.revoke(sessionId);
+        return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, sessionCookie("",0)).build();
     }
 }

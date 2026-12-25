@@ -1,9 +1,13 @@
 package com.incture.dto;
 
+import jakarta.validation.constraints.*;
+
 import java.time.LocalDate;
 
 public class WaterIntakeRequest {
+    @NotNull
     private LocalDate intakeDate;
+    @Positive @Max(5)
     private double amountInLiters;
 
     public WaterIntakeRequest() {}

@@ -6,7 +6,7 @@ import com.incture.entity.GoalSetting;
 import com.incture.entity.User;
 import com.incture.repository.UserRepository;
 import com.incture.service.GoalSettingService;
-import com.incture.util.JwtUtil;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -16,38 +16,34 @@ import java.util.List;
 public class GoalSettingController {
 
     private final GoalSettingService service;
-    private final JwtUtil jwtUtil;
     private final UserRepository userRepo;
 
-    public GoalSettingController(GoalSettingService service, JwtUtil jwtUtil, UserRepository userRepo) {
+    public GoalSettingController(GoalSettingService service, UserRepository userRepo) {
         this.service = service;
-        this.jwtUtil = jwtUtil;
         this.userRepo = userRepo;
     }
 
-    private User getCurrentUser(String token) {
-        String jwt = token.startsWith("Bearer ") ? token.substring(7) : token;
-        String email = jwtUtil.extractUsername(jwt);
+    private User getCurrentUser(String email) {
         return userRepo.findByEmail(email).orElseThrow(() -> new RuntimeException("User not found"));
     }
 
     @PostMapping
-    public GoalSetting setGoal(@RequestHeader("Authorization") String token,
-                               @RequestBody GoalSettingRequest request) {
-        User user = getCurrentUser(token);
+    public GoalSetting setGoal(@AuthenticationPrincipal(expression = "username") String email,
+                               @jakarta.validation.Valid @RequestBody GoalSettingRequest request) {
+        User user = getCurrentUser(email);
         return service.createGoal(user, request);
     }
 
     @GetMapping
-    public List<GoalSetting> getGoals(@RequestHeader("Authorization") String token) {
-        User user = getCurrentUser(token);
+    public List<GoalSetting> getGoals(@AuthenticationPrincipal(expression = "username") String email) {
+        User user = getCurrentUser(email);
         return service.getGoals(user);
     }
 
     @DeleteMapping("/{id}")
-    public String deleteGoal(@RequestHeader("Authorization") String token,
+    public String deleteGoal(@AuthenticationPrincipal(expression = "username") String email,
                              @PathVariable Long id) {
-        User user = getCurrentUser(token);
+        User user = getCurrentUser(email);
         service.deleteGoal(user, id);
         return "Goal deleted successfully.";
     }
