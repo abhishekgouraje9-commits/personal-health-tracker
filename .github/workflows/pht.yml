@@ -1,0 +1,87 @@
+name: PHT checks and API release
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: pht_ci
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+        ports:
+          - 127.0.0.1:3309:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: HealthConnect---A-Personal-Health-Wellness-Tracker--main/frontend/package-lock.json
+      - name: Test and package API
+        working-directory: HealthConnect---A-Personal-Health-Wellness-Tracker--main/Backend
+        run: mvn -B -ntp clean verify
+      - name: Lint and build frontend
+        working-directory: HealthConnect---A-Personal-Health-Wellness-Tracker--main/frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+      - name: Check schema migration and MySQL readiness
+        working-directory: HealthConnect---A-Personal-Health-Wellness-Tracker--main/Backend
+        env:
+          SPRING_PROFILES_ACTIVE: mysql
+          SPRING_DATASOURCE_URL: jdbc:mysql://127.0.0.1:3309/pht_ci?sslMode=REQUIRED
+          SPRING_DATASOURCE_USERNAME: root
+          SPRING_DATASOURCE_PASSWORD: ""
+          PORT: '8080'
+        run: |
+          export JWT_SECRET="$(openssl rand -hex 48)"
+          java -jar target/HealthConnect-*.jar > "$RUNNER_TEMP/pht.log" 2>&1 &
+          api=$!
+          trap 'kill "$api" 2>/dev/null || true' EXIT
+          for n in {1..45}; do
+            if curl -fs http://127.0.0.1:8080/healthz | jq -e '.status=="up" and .storage=="persistent"' >/dev/null; then exit 0; fi
+            kill -0 "$api" || break
+            sleep 2
+          done
+          tail -80 "$RUNNER_TEMP/pht.log"
+          exit 1
+
+  release:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fast-forward the Render branch only for a verified API change
+        run: |
+          git fetch origin main pht-render-api
+          test "$(git rev-parse origin/main)" = "$GITHUB_SHA" || exit 0
+          if ! git diff --quiet origin/pht-render-api HEAD -- HealthConnect---A-Personal-Health-Wellness-Tracker--main/Backend; then
+            git push origin HEAD:refs/heads/pht-render-api
+          fi
